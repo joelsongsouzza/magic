@@ -1,6 +1,6 @@
 # Plano: Modo Campanha (sem mapa)
 
-Status: **Fases 1 e 2 implementadas (2 parcial: falta god pack, Wildcard e kit inicial, que dependem da especificação)**; Fases 3–8 pendentes. Base: o prompt de especificação do Modo Campanha.
+Status: **Fases 1 e 2 implementadas (2 parcial: falta god pack e kit inicial; ouro inicial = 0 e pesos do Wildcard 4/3/2/1 já na config, ainda não usados)**; Fases 3–8 pendentes. Base: o prompt de especificação do Modo Campanha.
 
 ## 1. Decisões já tomadas
 

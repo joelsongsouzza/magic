@@ -14,12 +14,19 @@ export const EXPORT_FORMAT = "phase-campaign-save";
 /** Highest save length accepted at creation or import (UI guard, not a rule). */
 export const MAX_SAVE_NAME_LENGTH = 40;
 
-/**
- * Starting gold of a brand-new campaign.
- * Placeholder: the real value comes from the mode specification (section 5),
- * which is not in the repository. Replace it there, not at call sites.
- */
+/** Starting gold of a brand-new campaign. */
 export const STARTING_GOLD = 0;
+
+/**
+ * Relative weight of each rarity when a Wildcard picks its card:
+ * common 4, uncommon 3, rare 2, mythic 1.
+ */
+export const WILDCARD_RARITY_WEIGHTS = {
+  common: 4,
+  uncommon: 3,
+  rare: 2,
+  mythic: 1,
+} as const;
 
 /** Gold multiplier per AI difficulty (engine levels; cEDH is table-wide and excluded). */
 export const DIFFICULTY_GOLD_MULTIPLIER: Readonly<Record<SelectableAiDifficulty, number>> = {
