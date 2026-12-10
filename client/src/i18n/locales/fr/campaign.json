@@ -1,0 +1,41 @@
+{
+  "menuLink": "Campaign",
+  "title": "Campaign",
+  "eyebrow": "Solo mode",
+  "description": "Build your collection, open boosters and take on the AI. Each campaign is saved in this browser.",
+  "back": "Back",
+  "new": {
+    "label": "New campaign",
+    "placeholder": "Campaign name",
+    "create": "Create campaign"
+  },
+  "list": {
+    "heading": "Your campaigns",
+    "loading": "Loading campaigns…",
+    "empty": "No campaigns yet. Create your first one above.",
+    "loadError": "Could not load your campaigns.",
+    "gold": "{{gold}} gold",
+    "created": "Created {{date}}",
+    "updated": "Last played {{date}}"
+  },
+  "actions": {
+    "export": "Export",
+    "delete": "Delete",
+    "confirmDelete": "Delete this campaign for good?",
+    "confirmDeleteYes": "Yes, delete",
+    "confirmDeleteNo": "Cancel",
+    "import": "Import campaign file"
+  },
+  "notices": {
+    "imported": "Campaign \"{{name}}\" imported.",
+    "exported": "Campaign exported.",
+    "exportFailed": "Could not export the campaign."
+  },
+  "importErrors": {
+    "invalid-json": "That file is not valid JSON.",
+    "not-a-campaign-file": "That file is not a campaign export.",
+    "invalid-save": "That campaign file is damaged or incomplete.",
+    "newer-version": "That campaign was saved by a newer version of the app.",
+    "unknown": "Could not import that file."
+  }
+}
