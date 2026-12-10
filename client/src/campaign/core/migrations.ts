@@ -8,7 +8,10 @@ export type SaveMigration = (save: Record<string, unknown>) => Record<string, un
  * `MIGRATIONS[n]` upgrades schema `n` to `n + 1`. Add one entry whenever
  * `SAVE_SCHEMA_VERSION` is bumped; a gap is caught by the tests.
  */
-export const MIGRATIONS: Readonly<Record<number, SaveMigration>> = {};
+export const MIGRATIONS: Readonly<Record<number, SaveMigration>> = {
+  // v1 -> v2: campaigns start owning cards (Phase 2: boosters and inventory).
+  1: (save) => ({ ...save, inventory: {} }),
+};
 
 /**
  * Brings a raw save up to `target`, applying each step in order. Saves from a

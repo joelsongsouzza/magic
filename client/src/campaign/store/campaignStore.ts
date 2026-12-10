@@ -1,8 +1,11 @@
 import { create } from "zustand";
 
 import { exportFileName, parseImport, serializeExport } from "../core/exchange";
+import type { BoosterCard } from "../core/boosters";
+import { openBoosters } from "../core/openBoosters";
 import { createCampaignSave, normalizeCampaignName } from "../core/save";
 import { CampaignImportError, type CampaignSave } from "../core/types";
+import { loadLimitedPools } from "../persistence/limitedPools";
 import {
   deleteCampaignSave,
   listCampaignSaves,
@@ -23,6 +26,11 @@ export interface CampaignStoreState {
   remove: (id: string) => Promise<void>;
   /** Imports a file's text; always stored under a new id so nothing is overwritten. */
   importText: (text: string) => Promise<CampaignSave>;
+  /**
+   * Opens `count` boosters of an edition for a campaign and saves the result.
+   * Returns the cards per booster, or `null` for an unknown campaign.
+   */
+  openBoosters: (id: string, setCode: string, count: number) => Promise<BoosterCard[][] | null>;
   /** File name and contents for downloading a save. */
   exportSave: (id: string) => { filename: string; contents: string } | null;
 }
@@ -71,6 +79,18 @@ export const useCampaignStore = create<CampaignStoreState>((set, get) => ({
     await writeCampaignSave(save);
     set((s) => ({ saves: [save, ...s.saves] }));
     return save;
+  },
+
+  async openBoosters(id, setCode, count) {
+    const save = get().saves.find((s) => s.id === id);
+    if (!save) return null;
+    const pools = await loadLimitedPools();
+    const pool = pools[setCode];
+    if (!pool) throw new RangeError(`Unknown edition: ${setCode}`);
+    const opened = openBoosters(save, pool, count, new Date().toISOString());
+    await writeCampaignSave(opened.save);
+    set((s) => ({ saves: s.saves.map((x) => (x.id === id ? opened.save : x)) }));
+    return opened.boosters;
   },
 
   exportSave(id) {

@@ -1,3 +1,4 @@
+import type { Inventory } from "./inventory";
 import type { RngState } from "./rng";
 
 /**
@@ -16,6 +17,8 @@ export interface CampaignSave {
   /** Current position in the random sequence; advances as boosters are opened. */
   rngState: RngState;
   gold: number;
+  /** Cards owned: card key (`SET:number`, `:foil` suffix for foils) → copies. */
+  inventory: Inventory;
 }
 
 /** Lightweight row for the campaign list; avoids loading whole saves to render it. */

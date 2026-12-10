@@ -182,6 +182,13 @@ export function CampaignListPage() {
                           <>
                             <button
                               type="button"
+                              onClick={() => navigate(`/campaign/${save.id}`)}
+                              className={menuButtonClass({ tone: "emerald", size: "xs" })}
+                            >
+                              {t("actions.open")}
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => void handleExport(save)}
                               className={menuButtonClass({ tone: "slate", size: "xs" })}
                             >

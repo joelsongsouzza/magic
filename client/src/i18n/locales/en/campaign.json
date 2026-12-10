@@ -24,7 +24,8 @@
     "confirmDelete": "Delete this campaign for good?",
     "confirmDeleteYes": "Yes, delete",
     "confirmDeleteNo": "Cancel",
-    "import": "Import campaign file"
+    "import": "Import campaign file",
+    "open": "Open"
   },
   "notices": {
     "imported": "Campaign \"{{name}}\" imported.",
@@ -37,5 +38,31 @@
     "invalid-save": "That campaign file is damaged or incomplete.",
     "newer-version": "That campaign was saved by a newer version of the app.",
     "unknown": "Could not import that file."
+  },
+  "detail": {
+    "notFound": "Campaign not found.",
+    "backToList": "All campaigns",
+    "collection": "{{count}} cards in your collection",
+    "boosters": {
+      "heading": "Open boosters",
+      "edition": "Edition",
+      "loading": "Loading editions…",
+      "loadError": "Could not load the edition data. Generate the card data files and reload.",
+      "openOne": "Open 1 booster",
+      "openThree": "Open 3 boosters",
+      "opening": "Opening…",
+      "openError": "Could not open the booster.",
+      "result": "Booster {{number}}",
+      "foil": "foil",
+      "completion": "{{owned}} of {{total}} cards of this edition"
+    }
+  },
+  "rarity": {
+    "common": "Common",
+    "uncommon": "Uncommon",
+    "rare": "Rare",
+    "mythic": "Mythic",
+    "special": "Special",
+    "bonus": "Bonus"
   }
 }

@@ -30,6 +30,7 @@ export function createCampaignSave({ id, name, now, seed }: NewCampaignInput): C
     seed: createRng(seed),
     rngState: createRng(seed),
     gold: STARTING_GOLD,
+    inventory: {},
   };
 }
 
@@ -58,4 +59,8 @@ export function assertValidSave(value: unknown): asserts value is CampaignSave {
   if (!isNonNegativeInt(value.seed) || value.seed > 0xffffffff) return fail("seed");
   if (!isNonNegativeInt(value.rngState) || value.rngState > 0xffffffff) return fail("rngState");
   if (!isNonNegativeInt(value.gold)) return fail("gold");
+  if (!isRecord(value.inventory)) return fail("inventory");
+  for (const [key, count] of Object.entries(value.inventory)) {
+    if (key.length === 0 || !isNonNegativeInt(count)) return fail(`inventory entry ${key}`);
+  }
 }

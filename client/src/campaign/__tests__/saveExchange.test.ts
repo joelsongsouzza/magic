@@ -36,6 +36,8 @@ describe("campaign save", () => {
     ["negative gold", { ...make(), gold: -1 }],
     ["fractional gold", { ...make(), gold: 1.5 }],
     ["seed too large", { ...make(), seed: 2 ** 32 }],
+    ["missing inventory", { ...make(), inventory: undefined }],
+    ["negative copies", { ...make(), inventory: { "A:1": -1 } }],
   ])("rejects an invalid save (%s)", (_label, value) => {
     expect(() => assertValidSave(value)).toThrow(CampaignImportError);
   });
@@ -69,8 +71,13 @@ describe("campaign migrations", () => {
     expect(() => migrateSave({})).toThrow(CampaignImportError);
   });
 
-  it("covers the whole path to the current version with the real table", () => {
-    expect(() => migrateSave({ schemaVersion: 1 })).not.toThrow();
+  it("upgrades a real v1 save to the current schema with an empty inventory", () => {
+    const v1 = { ...make(), schemaVersion: 1 } as Record<string, unknown>;
+    delete v1.inventory;
+    const out = migrateSave(v1);
+    expect(out.schemaVersion).toBe(SAVE_SCHEMA_VERSION);
+    expect(out.inventory).toEqual({});
+    expect(() => assertValidSave(out)).not.toThrow();
   });
 });
 

@@ -6,7 +6,7 @@ import type { SelectableAiDifficulty } from "../../constants/ai";
  */
 
 /** Current save-file schema. Bump together with a new entry in `core/migrations.ts`. */
-export const SAVE_SCHEMA_VERSION = 1;
+export const SAVE_SCHEMA_VERSION = 2;
 
 /** Marker written into exported files so imports can reject unrelated JSON. */
 export const EXPORT_FORMAT = "phase-campaign-save";

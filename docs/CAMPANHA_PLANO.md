@@ -1,6 +1,6 @@
 # Plano: Modo Campanha (sem mapa)
 
-Status: **Fase 1 (Fundação) implementada**; Fases 2–8 pendentes. Base: o prompt de especificação do Modo Campanha.
+Status: **Fases 1 e 2 implementadas (2 parcial: falta god pack, Wildcard e kit inicial, que dependem da especificação)**; Fases 3–8 pendentes. Base: o prompt de especificação do Modo Campanha.
 
 ## 1. Decisões já tomadas
 
@@ -98,4 +98,4 @@ Cada fase fecha com testes passando, app abrindo e commit.
 
 - Fase 1 usa rota base `/campaign`. OK?
 - Nome visível do modo na interface: "Campanha". OK?
-- Idioma da interface da campanha: português primeiro (o phase usa i18next, então ficará traduzível).
+- Idioma da interface da campanha: **somente português e inglês** (decisão do dono). Os testes de paridade de idiomas isentam a namespace `campaign` dos outros 7 idiomas.
