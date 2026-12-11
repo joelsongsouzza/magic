@@ -87,6 +87,10 @@
       "title": "Play Online",
       "description": "Host a room, join by code, or reconnect to multiplayer."
     },
+    "campaign": {
+      "title": "Campaign",
+      "description": "Build your collection, open boosters and take on the AI."
+    },
     "draft": {
       "title": "Draft",
       "description": "Quick Draft against AI, cube draft, or host a pod draft."

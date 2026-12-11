@@ -87,6 +87,10 @@
       "title": "Jogar Online",
       "description": "Hospede uma sala, entre por código ou reconecte-se ao multijogador."
     },
+    "campaign": {
+      "title": "Campanha",
+      "description": "Monte sua coleção, abra boosters e enfrente a IA."
+    },
     "draft": {
       "title": "Draft",
       "description": "Quick Draft contra IA, Cube Draft ou hospede um Pod Draft."

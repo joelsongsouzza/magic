@@ -35,8 +35,9 @@ const ACTIONS: ActionDef[] = [
   { key: "setup", to: "/setup", tone: "arcane", icon: "play", motif: "swords", titleKey: "home.setup.title", descKey: "home.setup.description", gated: true },
   { key: "jumpstart", to: "/jumpstart", tone: "ember", icon: "draft", motif: "swords", titleKey: "home.jumpstart.title", descKey: "home.jumpstart.description", gated: true },
   { key: "online", to: "/multiplayer", tone: "jade", icon: "online", motif: "network", titleKey: "home.online.title", descKey: "home.online.description", gated: true },
-  { key: "draft", to: "/draft", tone: "ember", icon: "draft", motif: "pack", titleKey: "home.draft.title", descKey: "home.draft.description", gated: false },
+  { key: "campaign", to: "/campaign", tone: "ember", icon: "draft", motif: "pack", titleKey: "home.campaign.title", descKey: "home.campaign.description", gated: false },
 ];
+const DRAFT_ACTION: ActionDef = { key: "draft", to: "/draft", tone: "ember", icon: "draft", motif: "pack", titleKey: "home.draft.title", descKey: "home.draft.description", gated: false };
 
 /** Home action tile: adapts an ActionDef (section-icon PNG + route) onto the
  *  shared MenuActionTile bento grammar. */
@@ -367,8 +368,9 @@ export function HomeDashboard() {
         </div>
         <div className="grid grid-cols-1 gap-4 min-[760px]:grid-cols-2">
           <ActiveDeckCard />
-          <CoverageCard />
+          <CardActionButton action={DRAFT_ACTION} disabled={false} />
         </div>
+        <CoverageCard />
       </div>
     </MenuShell>
   );
