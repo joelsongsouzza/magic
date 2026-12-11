@@ -6,6 +6,7 @@ import { computePTDisplay } from "../../viewmodel/cardProps.ts";
 import { manaCostToShards } from "../../viewmodel/costLabel.ts";
 import { CardFoilImage } from "../animation/cardVfx/CardFoilOverlay.tsx";
 import { ManaSymbol } from "../mana/ManaSymbol.tsx";
+import { RichLabel } from "../mana/RichLabel.tsx";
 
 type FullCardArtFaceProps = ComponentProps<typeof CardFoilImage> & {
   cardName: string;
@@ -76,7 +77,7 @@ function ArtCropFace({
         </div>
         <div aria-hidden className="pointer-events-none absolute inset-x-[8%] top-[51%] bottom-[14%] flex flex-col overflow-hidden font-serif text-stone-50 [text-shadow:0_1px_2px_black]">
           {portuguese?.type_line && <div className="text-[max(6px,5.5cqi)] leading-tight font-bold">{portuguese.type_line}</div>}
-          {portuguese?.oracle_text && <div className="mt-[3%] whitespace-pre-line text-[max(6px,4.6cqi)] leading-[1.08]">{portuguese.oracle_text}</div>}
+          {portuguese?.oracle_text && <div className="mt-[3%] whitespace-pre-line text-[max(6px,4.6cqi)] leading-[1.08]"><RichLabel text={portuguese.oracle_text} className="[&_img]:!size-[1.15em]" /></div>}
         </div>
         {power != null && toughness != null && (
           <div aria-hidden className={`absolute right-[7%] bottom-[3%] font-serif text-[11cqi] leading-none font-bold [text-shadow:0_1px_3px_black] ${statColor}`}>
