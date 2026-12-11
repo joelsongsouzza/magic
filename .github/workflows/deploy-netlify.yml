@@ -15,15 +15,77 @@ concurrency:
 # O deploy antigo rodava tudo em fila dentro de um único job (~80 min). Agora as
 # três partes pesadas rodam ao mesmo tempo e o job final só junta o resultado:
 #
-#   wasm ─────────┐
-#   dados-cartas ─┼─► publicar
-#   dados-scryfall┘
+#   chaves ─┬─► wasm ─────────┐
+#           ├─► dados-cartas ─┼─► publicar
+#           └─► dados-scryfall┘
 #
 # O tempo total passa a ser o da etapa mais lenta, não a soma delas.
+#
+# Além disso, o WASM e os dados das cartas só dependem do código do motor (e,
+# no caso das cartas, da versão do MTGJSON). O job `chaves` calcula uma chave a
+# partir desse conteúdo e confere se o resultado pronto já existe no cache. Se
+# existir, os jobs pesados nem rodam e o `publicar` usa o resultado guardado:
+# uma mudança só na interface não recompila nada em Rust.
 jobs:
+  # ── Decide o que precisa ser refeito ──────────────────────────────────────
+  chaves:
+    name: Conferir o que já está pronto
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      wasm_key: ${{ steps.chaves.outputs.wasm_key }}
+      cartas_key: ${{ steps.chaves.outputs.cartas_key }}
+      wasm_pronto: ${{ steps.wasm-cache.outputs.cache-hit }}
+      cartas_pronto: ${{ steps.cartas-cache.outputs.cache-hit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Descobrir a chave de cache do MTGJSON
+        id: mtgjson-key
+        uses: ./.github/actions/mtgjson-cache-key
+
+      # `git ls-files -s` dá o SHA de cada arquivo versionado: um hash do
+      # conteúdo sem ler os arquivos. Ficam de fora só as pastas `tests/` dos
+      # crates, que não entram no WASM nem nos dados das cartas. Qualquer outra
+      # coisa que mude o resultado (código, Cargo.lock, toolchain, scripts de
+      # build e os dados versionados) muda a chave. Na dúvida, refaz.
+      - name: Calcular as chaves
+        id: chaves
+        env:
+          MTGJSON_SUFFIX: ${{ steps.mtgjson-key.outputs.suffix }}
+        run: |
+          set -euo pipefail
+          fonte="$(git ls-files -s -- \
+            crates Cargo.toml Cargo.lock rust-toolchain.toml .cargo scripts \
+            data data-files.json \
+            ':(exclude,glob)crates/*/tests/**' \
+            | sha256sum | cut -c1-16)"
+          test -n "$fonte"
+          echo "wasm_key=netlify-wasm-v1-${fonte}" >> "$GITHUB_OUTPUT"
+          echo "cartas_key=netlify-cartas-v1-${MTGJSON_SUFFIX}-${fonte}" >> "$GITHUB_OUTPUT"
+
+      # `lookup-only`: só confere se a chave existe, sem baixar nada.
+      - name: Conferir o WASM pronto
+        id: wasm-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: client/src/wasm
+          key: ${{ steps.chaves.outputs.wasm_key }}
+          lookup-only: true
+
+      - name: Conferir os dados das cartas prontos
+        id: cartas-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: cartas.tar
+          key: ${{ steps.chaves.outputs.cartas_key }}
+          lookup-only: true
+
   # ── Motor do jogo compilado para o navegador ──────────────────────────────
   wasm:
     name: Compilar o motor WASM
+    needs: chaves
+    if: ${{ needs.chaves.outputs.wasm_pronto != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -66,9 +128,18 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      # Chave pelo conteúdo do código: nunca fica velho, só deixa de ser usado.
+      - name: Guardar o WASM pronto para os próximos deploys
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: client/src/wasm
+          key: ${{ needs.chaves.outputs.wasm_key }}
+
   # ── Dados das cartas + coleções do draft ──────────────────────────────────
   dados-cartas:
     name: Gerar dados das cartas e do draft
+    needs: chaves
+    if: ${{ needs.chaves.outputs.cartas_pronto != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -184,6 +255,12 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      - name: Guardar os dados das cartas prontos para os próximos deploys
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: cartas.tar
+          key: ${{ needs.chaves.outputs.cartas_key }}
+
   # ── Imagens e metadados do Scryfall (só download, sem compilar nada) ──────
   dados-scryfall:
     name: Baixar dados do Scryfall
@@ -250,28 +327,61 @@ jobs:
   # ── Junta tudo, compila o site e publica ──────────────────────────────────
   publicar:
     name: Compilar o cliente e publicar
-    needs: [wasm, dados-cartas, dados-scryfall]
+    needs: [chaves, wasm, dados-cartas, dados-scryfall]
+    # Os jobs `wasm` e `dados-cartas` ficam "pulados" quando o resultado já está
+    # no cache, e um `needs` pulado derrubaria este job. `!failure()` deixa
+    # passar o pulado e continua barrando uma falha de verdade.
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # WASM: do cache se já estava pronto, senão do job que acabou de compilar.
+      - name: Restaurar o WASM pronto
+        if: ${{ needs.chaves.outputs.wasm_pronto == 'true' }}
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: client/src/wasm
+          key: ${{ needs.chaves.outputs.wasm_key }}
+          fail-on-cache-miss: true
+
       - name: Baixar o WASM
+        if: ${{ needs.chaves.outputs.wasm_pronto != 'true' }}
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: wasm
           path: client/src/wasm
 
-      - name: Baixar os dados gerados
+      # Dados das cartas: mesma ideia.
+      - name: Restaurar os dados das cartas prontos
+        if: ${{ needs.chaves.outputs.cartas_pronto == 'true' }}
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: cartas.tar
+          key: ${{ needs.chaves.outputs.cartas_key }}
+          fail-on-cache-miss: true
+
+      - name: Baixar os dados das cartas
+        if: ${{ needs.chaves.outputs.cartas_pronto != 'true' }}
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: dados-*
+          name: dados-cartas
           path: gerados
-          merge-multiple: true
+
+      - name: Baixar os dados do Scryfall
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dados-scryfall
+          path: gerados
 
       - name: Colocar os dados no lugar
         run: |
-          tar -xf gerados/cartas.tar
+          if [ -f cartas.tar ]; then
+            tar -xf cartas.tar
+          else
+            tar -xf gerados/cartas.tar
+          fi
           tar -xf gerados/scryfall.tar
           test -f client/public/card-data.json
           test -s client/public/draft-pools.json
