@@ -61,8 +61,8 @@ function ArtCropFace({
       onPointerDown={image.onPointerDown}
     >
       <div className="relative aspect-[5/7] size-full">
-        <CardFoilImage {...image} style={undefined} onPointerDown={undefined} alt={name} className="absolute inset-x-0 top-0 h-[76%] w-full object-cover" />
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.8)_0%,transparent_29%,transparent_35%,rgba(0,0,0,.83)_67%,#000_100%)]" />
+        <CardFoilImage {...image} style={undefined} onPointerDown={undefined} alt={name} className="absolute inset-x-0 top-[10.5%] h-[40%] w-full object-cover" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.8)_0%,transparent_22%,transparent_47%,rgba(0,0,0,.9)_56%,#000_70%)]" />
         {/* The image alt is the accessible name; the overlay repeats it visually, so it is hidden from assistive tech. */}
         <div aria-hidden className="absolute inset-x-[7%] top-[7%] flex items-start justify-between gap-0.5 font-serif text-stone-50 [text-shadow:0_1px_2px_black]">
           <span className={`min-w-0 text-[max(7px,6.5cqi)] leading-tight font-bold ${!showCost && mana.length ? "max-w-[66%]" : ""}`} title={name}>{name}</span>
