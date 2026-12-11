@@ -334,10 +334,10 @@ async function loadBoard(page: Page, { language = "en", dock = "right", dx = 0, 
   await page.route("**/scryfall-sets.json", (route) => route.fulfill({ json: {} }));
   await page.addInitScript(({ language, dock, dx, dy, logPanelLastChoice, scale, motion }) => {
     // Seed schema 41 so the board also exercises the 41 -> 42 preferences migration.
-    localStorage.setItem("phase-preferences", JSON.stringify({ version: 41, state: {
+    localStorage.setItem("phase-preferences", JSON.stringify({ version: 43, state: {
       language, stackDockSide: dock, logPanelLastChoice: logPanelLastChoice ?? "open", cardSize: "small", multiplayerBoardLayout: "focused",
       multiplayerSplitLayoutNudgeDismissed: true, animationSpeedMultiplier: motion ? 1 : 0,
-      battlefieldCardDisplay: "full_card", cardPreviewMode: "side", boardBackground: "none", nativeEngineEnabled: false,
+      battlefieldCardDisplay: "full_card", fullCardArtCrop: false, cardPreviewMode: "side", boardBackground: "none", nativeEngineEnabled: false,
       priorityPassingMode: "FullControl",
       flexLayout: {
         gridBands: { top: { pct: 12, pxCap: 100 }, bottom: { pct: 18, pxCap: 150 } },

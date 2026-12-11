@@ -191,11 +191,11 @@ async function loadBoard(page: Page, setup: Setup) {
   await page.addInitScript(({ display, tapRotation, log, cardSize, layout }) => {
     if (localStorage.getItem("phase-preferences") !== null) return;
     localStorage.setItem("phase-preferences", JSON.stringify({
-      version: 42,
+      version: 43,
       state: {
         language: "en", cardSize, multiplayerBoardLayout: layout, multiplayerSplitLayoutNudgeDismissed: true,
         animationSpeedMultiplier: 0, masterVolume: 0, sfxVolume: 0, musicVolume: 0,
-        battlefieldCardDisplay: display, tapRotation, logPanelLastChoice: log, commandZoneDisplay: "inline",
+        battlefieldCardDisplay: display, fullCardArtCrop: display !== "full_card", tapRotation, logPanelLastChoice: log, commandZoneDisplay: "inline",
         cardPreviewMode: "side", boardBackground: "none", nativeEngineEnabled: false,
         priorityPassingMode: "FullControl",
       },

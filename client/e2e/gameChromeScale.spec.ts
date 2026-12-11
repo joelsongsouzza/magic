@@ -272,11 +272,11 @@ async function loadBoard(page: Page, {
   await page.addInitScript(({ layout, cardSize, bands, scene, display, tapRotation, motion, collapsedZone, summaryScale, railScale, dismissedHints, commandZoneDisplay }) => {
     if (localStorage.getItem("phase-preferences") !== null) return;
     localStorage.setItem("phase-preferences", JSON.stringify({
-      version: 41,
+      version: 43,
       state: {
         language: "en", cardSize, multiplayerBoardLayout: layout,
         multiplayerSplitLayoutNudgeDismissed: true, animationSpeedMultiplier: motion === "normal" ? 1 : 0,
-        battlefieldCardDisplay: display, tapRotation,
+        battlefieldCardDisplay: display, fullCardArtCrop: display !== "full_card", tapRotation,
         cardPreviewMode: "side", boardBackground: "none", nativeEngineEnabled: false,
         ...(scene ? { priorityPassingMode: "FullControl" } : {}),
         ...(dismissedHints.includes("flow") ? { dismissedFlowHelpNudge: true } : {}),

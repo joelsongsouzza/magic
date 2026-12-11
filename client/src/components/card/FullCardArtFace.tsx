@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 
 import { usePortugueseCardContent } from "../../hooks/usePortugueseCardContent.ts";
+import type { GameObject } from "../../adapter/types.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { computePTDisplay } from "../../viewmodel/cardProps.ts";
 import { manaCostToShards } from "../../viewmodel/costLabel.ts";
@@ -10,26 +11,33 @@ import { ManaSymbol } from "../mana/ManaSymbol.tsx";
 type FullCardArtFaceProps = ComponentProps<typeof CardFoilImage> & {
   cardName: string;
   objectId?: number | null;
+  /** The object to draw, when the caller already holds it (a preview that keeps its last
+   *  object across a replaced game). Omitted, the face reads `objectId` live. */
+  object?: GameObject | null;
   otherFace?: boolean;
   showCost?: boolean;
   artCrop?: boolean;
 };
 
 /** Uses the caller's resolved art and visibility decision. */
-export function FullCardArtFace({ artCrop, cardName, objectId, otherFace, showCost, ...image }: FullCardArtFaceProps) {
+export function FullCardArtFace({ artCrop, cardName, objectId, object, otherFace, showCost, ...image }: FullCardArtFaceProps) {
   if (!artCrop) return <CardFoilImage {...image} />;
-  return <ArtCropFace cardName={cardName} objectId={objectId} otherFace={otherFace} showCost={showCost} {...image} />;
+  return <ArtCropFace cardName={cardName} objectId={objectId} object={object} otherFace={otherFace} showCost={showCost} {...image} />;
 }
 
 function ArtCropFace({
   cardName,
   objectId,
+  object,
   otherFace,
   showCost = true,
   className,
   ...image
 }: Omit<FullCardArtFaceProps, "artCrop">) {
-  const obj = useGameStore((s) => objectId != null ? s.gameState?.objects[objectId] : undefined);
+  const liveObj = useGameStore((s) =>
+    object === undefined && objectId != null ? s.gameState?.objects[objectId] : undefined,
+  );
+  const obj = object === undefined ? liveObj : object ?? undefined;
   const face = otherFace ? obj?.back_face : obj;
   const types = face?.card_types;
   const mainTypes = [...(types?.supertypes ?? []), ...(types?.core_types ?? [])].join(" ");

@@ -71,6 +71,8 @@ type CardPreviewArt =
       rungs?: ImageRungs;
       ownerFace?: OwnerImageFace;
       foilObjectId?: number;
+      /** The preview's own (retained) object, so art-crop text never reads a replaced game. */
+      object?: GameObject | null;
       advanceFailedSource?(failedSrc: string): void;
       reload?(): void;
       cardArtFailed?: boolean;
@@ -591,6 +593,7 @@ function CardPreviewInner({
         rungs: activeImage.rungs,
         ownerFace: activeImage.ownerFace,
         foilObjectId: obj?.id,
+        object: obj,
         advanceFailedSource: activeImage.advanceFailedSource,
         reload: activeImage.reload,
         cardArtFailed: activeImage.cardArtFailed,
@@ -1258,6 +1261,7 @@ function MobilePreviewOverlay({
             artCrop={art.artCrop}
             cardName={cardName}
             objectId={art.foilObjectId}
+            object={art.object}
             otherFace={art.otherFace}
             ownerFace={art.ownerFace}
             foilObjectId={art.foilObjectId}
@@ -1326,6 +1330,7 @@ function MobilePreviewOverlay({
               artCrop={art.artCrop}
               cardName={cardName}
               objectId={art.foilObjectId}
+            object={art.object}
               otherFace={art.otherFace}
               ownerFace={art.ownerFace}
               foilObjectId={art.foilObjectId}
@@ -1527,6 +1532,7 @@ function CardImagePreview({
             artCrop={art.artCrop}
             cardName={cardName}
             objectId={art.foilObjectId}
+            object={art.object}
             otherFace={art.otherFace}
             showCost={!displayCost}
             ownerFace={art.ownerFace}
