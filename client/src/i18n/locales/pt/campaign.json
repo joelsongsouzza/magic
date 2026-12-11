@@ -88,7 +88,18 @@
       "unknown-card": "Essa carta não pode ser comprada.",
       "no-wildcard": "Sem Wildcard dessa raridade.",
       "unknown-campaign": "Campanha não encontrada."
-    }
+    },
+    "cards": "Cartas",
+    "recycle": "Reciclar",
+    "parts": "Partes da coleção",
+    "summary": "{{owned}} cartas na coleção, em {{editions}} edições",
+    "editionSearch": "Buscar edições",
+    "wildcards": "Coringas que você tem",
+    "zoom": "Abrir {{name}}",
+    "missing": "faltando",
+    "wildcardCost": "Custa 1 Coringa {{rarity}}. Você tem {{have}}.",
+    "close": "Fechar",
+    "more": "Mostrar mais {{count}} cartas"
   },
   "deck": {
     "heading": "Decks",
@@ -153,7 +164,17 @@
       "limited": "Limitado",
       "expanded": "Limitado Expandido"
     },
-    "cardsCount": "{{count}} cartas"
+    "cardsCount": "{{count}} cartas",
+    "listSummary": "{{count}} decks",
+    "ready": "Pronto para jogar",
+    "problems_one": "{{count}} problema",
+    "problems_other": "{{count}} problemas",
+    "deleteConfirm": "Apagar \"{{name}}\" para sempre?",
+    "cancel": "Cancelar",
+    "edit": "Editar",
+    "editNamed": "Editar {{name}}",
+    "deleteNamed": "Apagar {{name}}",
+    "newDeck": "Novo deck"
   },
   "status": {
     "label": "Recursos da campanha",
@@ -197,7 +218,9 @@
       "already-bought": "Já comprada hoje.",
       "unknown-campaign": "Campanha não encontrada.",
       "failed": "A compra falhou."
-    }
+    },
+    "buy": "Comprar",
+    "notEnough": "Ouro insuficiente"
   },
   "recycle": {
     "open": "Reciclar",
@@ -219,6 +242,16 @@
       "no-target": "Esta edição não tem cartas da raridade seguinte.",
       "unknown-campaign": "Campanha não encontrada.",
       "failed": "A reciclagem falhou."
+    },
+    "yields": "{{from}} viram 1 {{to}}",
+    "selected": "{{count}} de {{total}} escolhidas",
+    "clear": "Limpar",
+    "fusion": {
+      "dialog": "Reciclagem",
+      "skip": "Pular",
+      "working": "Reciclando…",
+      "result": "Carta nova",
+      "continue": "Continuar"
     }
   },
   "quick": {
@@ -446,7 +479,92 @@
     "holdings": "{{copies}} cópias, {{unique}} diferentes"
   },
   "home": {
-    "weeklyAvailable": "O campeonato semanal está aberto nesta semana."
+    "weeklyAvailable": "O campeonato semanal está aberto nesta semana.",
+    "menu": "Menu da campanha",
+    "nav": {
+      "home": "Início",
+      "decks": "Decks",
+      "shop": "Loja",
+      "collection": "Coleção"
+    },
+    "wildcards": "Curingas",
+    "stats": "Estatísticas",
+    "settings": "Configurações",
+    "exit": "Voltar às suas campanhas",
+    "play": "Jogar",
+    "playMenu": "Modos de jogo",
+    "modes": {
+      "quick": {
+        "title": "Partida rápida",
+        "sub": "Uma partida contra a IA"
+      },
+      "tournament": {
+        "title": "Campeonato",
+        "sub": "Oito jogadores, mata-mata"
+      },
+      "training": {
+        "title": "Treino",
+        "sub": "Pratique sem nada em jogo"
+      }
+    },
+    "featured": "Destaques",
+    "previous": "Destaque anterior",
+    "next": "Próximo destaque",
+    "goTo": "Ir para o destaque {{n}}",
+    "slides": {
+      "quick": {
+        "title": "Partida rápida",
+        "text": "Escolha um deck e enfrente a IA. Cada vitória rende ouro e uma carta do deck derrotado.",
+        "action": "Jogar"
+      },
+      "weekly": {
+        "title": "Campeonato semanal",
+        "open": "A chave semanal está aberta: os melhores prêmios da campanha estão em jogo.",
+        "done": "Você já jogou a chave desta semana. Uma nova abre na segunda-feira.",
+        "action": "Entrar"
+      },
+      "shop": {
+        "title": "Loja do dia",
+        "text": "Ofertas novas todo dia, pagas com ouro ou curingas.",
+        "action": "Visitar a loja"
+      },
+      "collection": {
+        "title": "Sua coleção",
+        "text": "{{unique}} cartas diferentes, {{total}} no total. Monte decks e recicle o que não precisa.",
+        "action": "Abrir coleção"
+      }
+    },
+    "tiles": {
+      "label": "Campeonatos e boosters",
+      "daily": {
+        "title": "Campeonatos diários",
+        "line": "{{count}} de {{total}} abertos hoje"
+      },
+      "weekly": {
+        "title": "Campeonato semanal",
+        "open": "Aberto esta semana",
+        "done": "Jogado esta semana"
+      },
+      "packs": {
+        "title": "Boosters fechados",
+        "count_one": "{{count}} booster esperando",
+        "count_other": "{{count}} boosters esperando",
+        "none": "Nenhum booster fechado"
+      }
+    },
+    "missions": "Missões",
+    "missionsAll": "Ver todas as missões",
+    "missionPaid": "Prêmio coletado: {{prize}}",
+    "missionClaimed": "Coletado",
+    "missionReady": "Pronto para coletar",
+    "export": "Exportar campanha",
+    "packs": {
+      "title": "Boosters fechados",
+      "close": "Fechar",
+      "opening": "Abrindo…",
+      "openEverything": "Abrir todos os boosters ({{n}})",
+      "resultsTitle": "Boosters abertos"
+    }
   },
   "training": {
     "open": "Treino",
@@ -454,5 +572,8 @@
     "description": "Teste um deck contra um deck selado sorteado. Não paga ouro e não vale para nada.",
     "worthNothing": "Sem ouro, objetivos, espólios, missões nem histórico. Sair da partida não custa nada.",
     "back": "Voltar ao treino"
+  },
+  "play": {
+    "goDecks": "Ir para os decks"
   }
 }

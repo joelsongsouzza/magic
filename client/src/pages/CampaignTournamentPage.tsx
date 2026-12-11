@@ -2,13 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 
-import { useAudioContext } from "../audio/useAudioContext";
-import { ScreenChrome } from "../components/chrome/ScreenChrome";
-import { menuButtonClass } from "../components/menu/buttonStyles";
-import { MenuPanel, MenuShell } from "../components/menu/MenuShell";
+import { CampaignPageFrame } from "../components/campaign/play/CampaignPageFrame";
+import { DeckHand } from "../components/campaign/play/DeckHand";
+import playStyles from "../components/campaign/play/Play.module.css";
 import { saveActiveGame, useGameStore } from "../stores/gameStore";
 import { FORMAT_DEFAULTS } from "../stores/multiplayerStore";
-import { CampaignStatusBar } from "../campaign/CampaignStatusBar";
 import { TOURNAMENTS, TOURNAMENT_TIERS, type TournamentTier } from "../campaign/config/campaignConfig";
 import { buildCatalog } from "../campaign/core/collection";
 import { deckIssues } from "../campaign/core/deck";
@@ -27,18 +25,17 @@ import { localDay, useCampaignStore } from "../campaign/store/campaignStore";
 import { useLimitedPools } from "../campaign/useLimitedPools";
 
 const formatConfig = FORMAT_DEFAULTS.Limited;
-const selectClass = "w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white";
 
 /** The bracket so far: each round's tables and who won them. */
 function Bracket({ current }: { current: Tournament }) {
   const { t } = useTranslation("campaign");
   const seatName = (seat: number) => current.seats[seat] ?? t("tournament.you");
   return (
-    <div className="flex flex-col gap-3">
+    <div className={playStyles.bracket}>
       {current.rounds.map((round, index) => (
-        <section key={index} aria-label={t(`tournament.rounds.${index as 0}`)}>
-          <h3 className="mb-1 text-sm font-semibold text-white">{t(`tournament.rounds.${index as 0}`)}</h3>
-          <ul className="flex flex-col gap-1 text-sm text-white/80">
+        <section key={index} className={playStyles.round} aria-label={t(`tournament.rounds.${index as 0}`)}>
+          <h3>{t(`tournament.rounds.${index as 0}`)}</h3>
+          <ul>
             {round.pairs.map((pair, table) => {
               const winner = round.winners[table];
               return (
@@ -46,10 +43,10 @@ function Bracket({ current }: { current: Tournament }) {
                   {pair.map((seat, i) => (
                     <span key={seat}>
                       {i > 0 && ` ${t("tournament.vs")} `}
-                      <span className={seat === current.playerSeat ? "font-semibold text-amber-200" : ""}>{seatName(seat)}</span>
+                      <span className={seat === current.playerSeat ? playStyles.me : ""}>{seatName(seat)}</span>
                     </span>
                   ))}
-                  {winner !== undefined && <span className="text-emerald-300"> → {seatName(winner)} {t("tournament.winner")}</span>}
+                  {winner !== undefined && <span className={playStyles.won}> → {seatName(winner)} {t("tournament.winner")}</span>}
                 </li>
               );
             })}
@@ -66,9 +63,7 @@ export function CampaignTournamentPage() {
   const { t: tMenu } = useTranslation("menu");
   const { id = "" } = useParams();
   const navigate = useNavigate();
-  useAudioContext("menu");
 
-  const status = useCampaignStore((s) => s.status);
   const save = useCampaignStore((s) => s.saves.find((x) => x.id === id));
   const { pools } = useLimitedPools();
   const [deckId, setDeckId] = useState("");
@@ -91,7 +86,6 @@ export function CampaignTournamentPage() {
   const chosenDeckId = playable.some((d) => d.id === deckId) ? deckId : (playable[0]?.id ?? "");
   const tournament = save?.tournament ?? null;
   const inProgress = save?.activeMatch ?? null;
-  const missing = status === "ready" && !save;
   const editionName = (code: string) => pools?.[code]?.name ?? code;
 
   const now = new Date();
@@ -155,145 +149,109 @@ export function CampaignTournamentPage() {
   const rivalSeat = playing ? playerOpponentSeat(playing) : null;
 
   return (
-    <div className="menu-scene relative flex min-h-screen flex-col overflow-hidden">
-      <ScreenChrome onBack={() => navigate(`/campaign/${id}`)} />
-      <div className="menu-scene__vignette" />
-      <div className="relative z-10 flex flex-1 flex-col pt-16 sm:pt-20">
-        <MenuShell eyebrow={save?.name ?? t("title")} title={t("tournament.title")} description={t("tournament.description")} layout="stacked" contentWidthClass="max-w-[760px]">
-          {missing ? (
-            <MenuPanel>
-              <p className="text-sm text-white/70">{t("detail.notFound")}</p>
-            </MenuPanel>
-          ) : (
-            <div className="flex flex-col gap-5">
-              {save && (
-                <MenuPanel>
-                  <CampaignStatusBar save={save} />
-                </MenuPanel>
-              )}
-
-              {message && (
-                <MenuPanel>
-                  <p role="alert" className="text-sm text-red-300">{message}</p>
-                </MenuPanel>
-              )}
-
-              {finished && (
-                <MenuPanel>
-                  <h2 className="text-lg font-bold text-white">{t("tournament.finished.title")}</h2>
-                  <p className={`mt-1 text-sm ${finished.placement === "champion" ? "text-emerald-300" : "text-white/80"}`}>
-                    {t(`tournament.finished.placement.${finished.placement ?? "quarter"}`)}
-                  </p>
-                  <p className="mt-1 text-sm text-white/65">
-                    {t("tournament.finished.champion_is", { name: tournamentChampion(finished) ?? t("tournament.you") })}
-                  </p>
-                  <p className="mt-2 text-sm font-semibold text-amber-300">
-                    {finished.prize && (finished.prize.gold > 0 || finished.prize.boosters > 0)
-                      ? t("tournament.finished.prize", { gold: finished.prize.gold })
-                      : t("tournament.finished.prizeNone")}
-                  </p>
-                  {finished.prize && finished.prize.boosters > 0 && (
-                    <p className="text-sm text-amber-300">
-                      {t("tournament.finished.prizeBoosters", { count: finished.prize.boosters, edition: editionName(finished.prizeEdition) })}
-                    </p>
-                  )}
-                  <div className="mt-3">
-                    <Bracket current={finished} />
-                  </div>
-                  <button type="button" onClick={() => void useCampaignStore.getState().closeTournament(id)} className={menuButtonClass({ tone: "slate", size: "sm", className: "mt-3" })}>
-                    {t("tournament.finished.close")}
-                  </button>
-                </MenuPanel>
-              )}
-
-              {playing && (
-                <MenuPanel>
-                  <h2 className="text-base font-semibold text-white">
-                    {t(`tournament.tiers.${playing.tier}`)} — {playing.deckName}
-                  </h2>
-                  <p className="mt-1 text-xs text-white/50">{t("tournament.prizeEdition", { edition: editionName(playing.prizeEdition) })}</p>
-                  <div className="mt-3">
-                    <Bracket current={playing} />
-                  </div>
-                  {inProgress?.tournament ? (
-                    <div className="mt-4">
-                      <p className="text-sm font-semibold text-white">{t("tournament.inProgress.title")}</p>
-                      <p className="text-sm text-white/65">{t("tournament.inProgress.body")}</p>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        <button type="button" onClick={() => navigate(`/game/${inProgress.id}?mode=ai&format=Limited&players=2&source=campaign`)} className={menuButtonClass({ tone: "emerald", size: "sm" })}>
-                          {t("tournament.inProgress.resume")}
-                        </button>
-                        <button type="button" onClick={() => void giveUp()} className={menuButtonClass({ tone: "red", size: "sm" })}>
-                          {t("tournament.inProgress.giveUp")}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    round !== null &&
-                    rivalSeat !== null && (
-                      <div className="mt-4">
-                        <p className="text-sm text-white/80">{t("tournament.currentRound", { round: roundName(round), rival: seatName(playing, rivalSeat) })}</p>
-                        <button type="button" disabled={busy !== null || !!inProgress} onClick={() => void playRound()} className={menuButtonClass({ tone: "emerald", size: "sm", className: "mt-2", disabled: busy !== null || !!inProgress })}>
-                          {busy === "round" ? t("tournament.starting") : t("tournament.play")}
-                        </button>
-                      </div>
-                    )
-                  )}
-                </MenuPanel>
-              )}
-
-              {!playing && save && (
-                <>
-                  <MenuPanel>
-                    <label className="mb-1 block text-sm font-semibold text-white" htmlFor="tournament-deck">{t("tournament.deck")}</label>
-                    {playable.length === 0 ? (
-                      <p className="text-sm text-white/60">{t("tournament.noDecks")}</p>
-                    ) : (
-                      <select id="tournament-deck" className={selectClass} value={chosenDeckId} onChange={(e) => setDeckId(e.target.value)}>
-                        {playable.map((deck) => (
-                          <option key={deck.id} value={deck.id}>{deck.name} ({t(`deck.formats.${deck.format}`)})</option>
-                        ))}
-                      </select>
-                    )}
-                  </MenuPanel>
-
-                  {TOURNAMENT_TIERS.map((tier) => {
-                    const config = TOURNAMENTS[tier];
-                    const weekly = config.period === "week";
-                    const available = tierAvailable(save.tournamentDays, tier, today, thisWeek);
-                    const canEnter = available && !!chosenDeckId && save.gold >= config.fee && !save.activeMatch && busy === null;
-                    return (
-                      <MenuPanel key={tier}>
-                        <section aria-label={t(`tournament.tiers.${tier}`)}>
-                          <h2 className="text-base font-semibold text-white">{t(`tournament.tiers.${tier}`)}</h2>
-                          <ul className="mt-1 flex flex-col gap-0.5 text-sm text-white/75">
-                            <li>{t("tournament.fee", { gold: config.fee })}</li>
-                            <li>{t("tournament.prizes", config.prizes)}</li>
-                            {config.boosters.champion > 0 && <li>{t("tournament.boosters", config.boosters)}</li>}
-                            <li>{t("tournament.rivals", { difficulty: tMenu(`aiDifficulty.levels.${config.difficulty}`) })}</li>
-                            {weekly && (
-                              <>
-                                <li>{t("tournament.format", { format: t(`tournament.formats.${weeklyFormat(weekIndex(now))}`) })}</li>
-                                <li>{t("tournament.weeklyChanges", { count: daysUntilNextWeek(now) })}</li>
-                              </>
-                            )}
-                            <li className={available ? "text-emerald-300" : "text-white/50"}>
-                              {t(available ? (weekly ? "tournament.availableWeek" : "tournament.availableDay") : weekly ? "tournament.takenWeek" : "tournament.takenDay")}
-                            </li>
-                          </ul>
-                          <button type="button" disabled={!canEnter} onClick={() => void enter(tier)} className={menuButtonClass({ tone: "amber", size: "sm", className: "mt-3", disabled: !canEnter })}>
-                            {busy === tier ? t("tournament.entering") : t("tournament.enter")}
-                          </button>
-                        </section>
-                      </MenuPanel>
-                    );
-                  })}
-                </>
-              )}
-            </div>
+    <CampaignPageFrame id={id} title={t("tournament.title")} subtitle={t("tournament.description")}>
+      {(frameSave) => (
+        <>
+          {message && (
+            <section className={playStyles.panel}>
+              <p role="alert" className={playStyles.error} style={{ margin: 0 }}>{message}</p>
+            </section>
           )}
-        </MenuShell>
-      </div>
-    </div>
+
+          {finished && (
+            <section className={playStyles.panel}>
+              <h2 className={playStyles.panelTitle}>{t("tournament.finished.title")}</h2>
+              <p className={finished.placement === "champion" ? playStyles.ok : playStyles.muted}>
+                {t(`tournament.finished.placement.${finished.placement ?? "quarter"}`)}
+              </p>
+              <p className={playStyles.muted}>{t("tournament.finished.champion_is", { name: tournamentChampion(finished) ?? t("tournament.you") })}</p>
+              <p className={playStyles.gold} style={{ margin: "10px 0 0", fontWeight: 700 }}>
+                {finished.prize && (finished.prize.gold > 0 || finished.prize.boosters > 0)
+                  ? t("tournament.finished.prize", { gold: finished.prize.gold })
+                  : t("tournament.finished.prizeNone")}
+              </p>
+              {finished.prize && finished.prize.boosters > 0 && (
+                <p className={playStyles.gold}>{t("tournament.finished.prizeBoosters", { count: finished.prize.boosters, edition: editionName(finished.prizeEdition) })}</p>
+              )}
+              <div style={{ margin: "14px 0" }}><Bracket current={finished} /></div>
+              <button type="button" onClick={() => void useCampaignStore.getState().closeTournament(id)} className={playStyles.secondary}>{t("tournament.finished.close")}</button>
+            </section>
+          )}
+
+          {playing && (
+            <section className={playStyles.panel}>
+              <h2 className={playStyles.panelTitle}>{t(`tournament.tiers.${playing.tier}`)} — {playing.deckName}</h2>
+              <p className={playStyles.muted} style={{ marginBottom: 14 }}>{t("tournament.prizeEdition", { edition: editionName(playing.prizeEdition) })}</p>
+              <Bracket current={playing} />
+              {inProgress?.tournament ? (
+                <div style={{ marginTop: 16 }}>
+                  <p style={{ margin: 0, fontWeight: 700 }}>{t("tournament.inProgress.title")}</p>
+                  <p className={playStyles.muted}>{t("tournament.inProgress.body")}</p>
+                  <div className={playStyles.actions}>
+                    <button type="button" onClick={() => navigate(`/game/${inProgress.id}?mode=ai&format=Limited&players=2&source=campaign`)} className={playStyles.primary}>
+                      {t("tournament.inProgress.resume")}
+                    </button>
+                    <button type="button" onClick={() => void giveUp()} className={playStyles.danger}>{t("tournament.inProgress.giveUp")}</button>
+                  </div>
+                </div>
+              ) : (
+                round !== null &&
+                rivalSeat !== null && (
+                  <div style={{ marginTop: 16 }}>
+                    <p style={{ margin: 0 }}>{t("tournament.currentRound", { round: roundName(round), rival: seatName(playing, rivalSeat) })}</p>
+                    <div className={playStyles.actions}>
+                      <button type="button" disabled={busy !== null || !!inProgress} onClick={() => void playRound()} className={playStyles.playButton}>
+                        {busy === "round" ? t("tournament.starting") : t("tournament.play")}
+                      </button>
+                    </div>
+                  </div>
+                )
+              )}
+            </section>
+          )}
+
+          {!playing && (
+            <>
+              <section className={playStyles.panel} aria-labelledby="tournament-deck-title">
+                <h2 id="tournament-deck-title" className={playStyles.panelTitle}>{t("tournament.deck")}</h2>
+                <DeckHand saveId={frameSave.id} decks={playable} chosenId={chosenDeckId} onChoose={setDeckId} catalog={catalog} none={t("tournament.noDecks")} name="tournament-deck" />
+              </section>
+
+              <div className={playStyles.tiers}>
+                {TOURNAMENT_TIERS.map((tier) => {
+                  const config = TOURNAMENTS[tier];
+                  const weekly = config.period === "week";
+                  const available = tierAvailable(frameSave.tournamentDays, tier, today, thisWeek);
+                  const canEnter = available && !!chosenDeckId && frameSave.gold >= config.fee && !frameSave.activeMatch && busy === null;
+                  return (
+                    <section key={tier} className={playStyles.tier} data-available={available} aria-label={t(`tournament.tiers.${tier}`)}>
+                      <h2>{t(`tournament.tiers.${tier}`)}</h2>
+                      <ul>
+                        <li>{t("tournament.fee", { gold: config.fee })}</li>
+                        <li>{t("tournament.prizes", config.prizes)}</li>
+                        {config.boosters.champion > 0 && <li>{t("tournament.boosters", config.boosters)}</li>}
+                        <li>{t("tournament.rivals", { difficulty: tMenu(`aiDifficulty.levels.${config.difficulty}`) })}</li>
+                        {weekly && (
+                          <>
+                            <li>{t("tournament.format", { format: t(`tournament.formats.${weeklyFormat(weekIndex(now))}`) })}</li>
+                            <li>{t("tournament.weeklyChanges", { count: daysUntilNextWeek(now) })}</li>
+                          </>
+                        )}
+                        <li className={playStyles.state}>
+                          {t(available ? (weekly ? "tournament.availableWeek" : "tournament.availableDay") : weekly ? "tournament.takenWeek" : "tournament.takenDay")}
+                        </li>
+                      </ul>
+                      <button type="button" disabled={!canEnter} onClick={() => void enter(tier)} className={playStyles.primary}>
+                        {busy === tier ? t("tournament.entering") : t("tournament.enter")}
+                      </button>
+                    </section>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </CampaignPageFrame>
   );
 }

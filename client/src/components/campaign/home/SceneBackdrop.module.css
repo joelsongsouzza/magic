@@ -1,0 +1,168 @@
+/* The land behind the Início: the art of a card, graded with a palette, with light rays, mist and drifting particles.
+   The palette comes from custom properties (--sky, --mid, --deep, --accent, --mist) set on the scene. */
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.paint {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 90% 60% at 50% -10%, color-mix(in srgb, var(--sky) 70%, transparent), transparent 70%),
+    radial-gradient(ellipse 70% 50% at 15% 35%, color-mix(in srgb, var(--mid) 70%, transparent), transparent 75%),
+    radial-gradient(ellipse 70% 50% at 85% 55%, color-mix(in srgb, var(--mid) 55%, transparent), transparent 75%),
+    linear-gradient(180deg, color-mix(in srgb, var(--mid) 60%, var(--deep)) 0%, var(--deep) 75%);
+}
+
+.art {
+  position: absolute;
+  inset: -6%;
+  background: center 30% / cover no-repeat;
+  opacity: 0;
+  filter: blur(2.5px) saturate(1.18) contrast(1.06) brightness(0.66);
+  transition: opacity 1.6s ease;
+  transform-origin: 50% 40%;
+}
+
+.artLoaded {
+  opacity: 1;
+}
+
+.animated .art {
+  animation: kenBurns 70s ease-in-out infinite alternate;
+}
+
+@keyframes kenBurns {
+  from {
+    transform: scale(1.02) translate3d(-1.2%, 0.6%, 0);
+  }
+  to {
+    transform: scale(1.14) translate3d(1.4%, -1.2%, 0);
+  }
+}
+
+/* The palette over the art: the region's light at the top, its shadow at the bottom, so every map reads as one place. */
+.grade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--sky) 22%, transparent) 0%, transparent 32%),
+    linear-gradient(180deg, transparent 30%, color-mix(in srgb, var(--deep) 72%, transparent) 70%, var(--deep) 100%);
+  mix-blend-mode: normal;
+}
+
+.tint {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--mid) 40%, transparent);
+  mix-blend-mode: color;
+  opacity: 0.45;
+}
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 45%, rgba(0, 0, 0, 0.72) 100%);
+}
+
+.rays {
+  position: absolute;
+  top: -30%;
+  left: 50%;
+  width: 160%;
+  height: 120%;
+  transform: translateX(-50%);
+  background: repeating-conic-gradient(from 180deg at 50% 0%, color-mix(in srgb, var(--sky) 26%, transparent) 0deg 4deg, transparent 4deg 13deg);
+  mask-image: radial-gradient(ellipse 50% 70% at 50% 0%, #000 0%, transparent 75%);
+  mix-blend-mode: screen;
+  opacity: 0.35;
+}
+
+.animated .rays {
+  animation: raySway 24s ease-in-out infinite alternate;
+}
+
+@keyframes raySway {
+  from {
+    transform: translateX(-50%) rotate(-4deg);
+    opacity: 0.25;
+  }
+  to {
+    transform: translateX(-50%) rotate(4deg);
+    opacity: 0.42;
+  }
+}
+
+.fog {
+  position: absolute;
+  width: 140%;
+  height: 34%;
+  left: -20%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(var(--mist), 0.32), rgba(var(--mist), 0) 70%);
+  filter: blur(28px);
+  mix-blend-mode: screen;
+}
+
+.fogA {
+  top: 22%;
+}
+
+.fogB {
+  top: 52%;
+  opacity: 0.8;
+}
+
+.fogC {
+  bottom: -6%;
+  height: 40%;
+  opacity: 0.9;
+}
+
+.animated .fogA {
+  animation: fogDrift 48s ease-in-out infinite alternate;
+}
+
+.animated .fogB {
+  animation: fogDrift 64s ease-in-out infinite alternate-reverse;
+}
+
+.animated .fogC {
+  animation: fogDrift 80s ease-in-out infinite alternate;
+}
+
+@keyframes fogDrift {
+  from {
+    transform: translate3d(-8%, 0, 0) scaleY(1);
+  }
+  to {
+    transform: translate3d(8%, -4%, 0) scaleY(1.15);
+  }
+}
+
+.particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+}
+
+.credit {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  z-index: 2;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5);
+  color: rgba(255, 255, 255, 0.7);
+  font-family: var(--font-body);
+  font-size: 11px;
+  pointer-events: none;
+}

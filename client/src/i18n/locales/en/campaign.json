@@ -88,7 +88,18 @@
       "unknown-card": "That card cannot be bought.",
       "no-wildcard": "No Wildcard of that rarity.",
       "unknown-campaign": "Campaign not found."
-    }
+    },
+    "cards": "Cards",
+    "recycle": "Recycle",
+    "parts": "Parts of the collection",
+    "summary": "{{owned}} cards owned in {{editions}} editions",
+    "editionSearch": "Search editions",
+    "wildcards": "Wildcards held",
+    "zoom": "Open {{name}}",
+    "missing": "missing",
+    "wildcardCost": "Costs one {{rarity}} Wildcard. You have {{have}}.",
+    "close": "Close",
+    "more": "Show {{count}} more cards"
   },
   "deck": {
     "heading": "Decks",
@@ -153,7 +164,17 @@
       "limited": "Limited",
       "expanded": "Expanded Limited"
     },
-    "cardsCount": "{{count}} cards"
+    "cardsCount": "{{count}} cards",
+    "listSummary": "{{count}} decks",
+    "ready": "Ready to play",
+    "problems_one": "{{count}} problem",
+    "problems_other": "{{count}} problems",
+    "deleteConfirm": "Delete \"{{name}}\" for good?",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "editNamed": "Edit {{name}}",
+    "deleteNamed": "Delete {{name}}",
+    "newDeck": "New deck"
   },
   "status": {
     "label": "Campaign resources",
@@ -197,7 +218,9 @@
       "already-bought": "Already bought today.",
       "unknown-campaign": "Campaign not found.",
       "failed": "The purchase failed."
-    }
+    },
+    "buy": "Buy",
+    "notEnough": "Not enough gold"
   },
   "recycle": {
     "open": "Recycle",
@@ -219,6 +242,16 @@
       "no-target": "This edition has no cards of the next rarity.",
       "unknown-campaign": "Campaign not found.",
       "failed": "Recycling failed."
+    },
+    "yields": "{{from}} become 1 {{to}}",
+    "selected": "{{count}} of {{total}} picked",
+    "clear": "Clear",
+    "fusion": {
+      "dialog": "Recycling",
+      "skip": "Skip",
+      "working": "Recycling…",
+      "result": "New card",
+      "continue": "Continue"
     }
   },
   "quick": {
@@ -446,7 +479,92 @@
     "holdings": "{{copies}} copies, {{unique}} different"
   },
   "home": {
-    "weeklyAvailable": "The weekly tournament is open this week."
+    "weeklyAvailable": "The weekly tournament is open this week.",
+    "menu": "Campaign menu",
+    "nav": {
+      "home": "Home",
+      "decks": "Decks",
+      "shop": "Shop",
+      "collection": "Collection"
+    },
+    "wildcards": "Wildcards",
+    "stats": "Statistics",
+    "settings": "Settings",
+    "exit": "Back to your campaigns",
+    "play": "Play",
+    "playMenu": "Ways to play",
+    "modes": {
+      "quick": {
+        "title": "Quick match",
+        "sub": "One match against the AI"
+      },
+      "tournament": {
+        "title": "Tournament",
+        "sub": "Eight players, single elimination"
+      },
+      "training": {
+        "title": "Training",
+        "sub": "Practice with nothing at stake"
+      }
+    },
+    "featured": "Highlights",
+    "previous": "Previous highlight",
+    "next": "Next highlight",
+    "goTo": "Go to highlight {{n}}",
+    "slides": {
+      "quick": {
+        "title": "Quick match",
+        "text": "Pick a deck and face the AI. Every win pays gold and lets you take a card from the beaten deck.",
+        "action": "Play"
+      },
+      "weekly": {
+        "title": "Weekly tournament",
+        "open": "The weekly bracket is open: the best prizes of the campaign are up for grabs.",
+        "done": "You already played this week's bracket. A new one opens on Monday.",
+        "action": "Enter"
+      },
+      "shop": {
+        "title": "Daily shop",
+        "text": "New offers every day, paid for with gold or Wildcards.",
+        "action": "Visit the shop"
+      },
+      "collection": {
+        "title": "Your collection",
+        "text": "{{unique}} different cards, {{total}} in total. Build decks and recycle what you do not need.",
+        "action": "Open collection"
+      }
+    },
+    "tiles": {
+      "label": "Tournaments and boosters",
+      "daily": {
+        "title": "Daily tournaments",
+        "line": "{{count}} of {{total}} open today"
+      },
+      "weekly": {
+        "title": "Weekly tournament",
+        "open": "Open this week",
+        "done": "Played this week"
+      },
+      "packs": {
+        "title": "Sealed boosters",
+        "count_one": "{{count}} booster waiting",
+        "count_other": "{{count}} boosters waiting",
+        "none": "No sealed boosters"
+      }
+    },
+    "missions": "Missions",
+    "missionsAll": "See all missions",
+    "missionPaid": "Prize collected: {{prize}}",
+    "missionClaimed": "Collected",
+    "missionReady": "Ready to collect",
+    "export": "Export campaign",
+    "packs": {
+      "title": "Sealed boosters",
+      "close": "Close",
+      "opening": "Opening…",
+      "openEverything": "Open every booster ({{n}})",
+      "resultsTitle": "Opened boosters"
+    }
   },
   "training": {
     "open": "Training",
@@ -454,5 +572,8 @@
     "description": "Test a deck against a drawn sealed deck. It pays no gold and counts for nothing.",
     "worthNothing": "No gold, objectives, spoils, missions or history. Leaving the game costs nothing.",
     "back": "Back to training"
+  },
+  "play": {
+    "goDecks": "Go to the decks"
   }
 }

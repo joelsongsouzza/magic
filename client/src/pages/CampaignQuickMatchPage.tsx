@@ -2,17 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
-import { useAudioContext } from "../audio/useAudioContext";
-import { ScreenChrome } from "../components/chrome/ScreenChrome";
-import { menuButtonClass } from "../components/menu/buttonStyles";
-import { MenuPanel, MenuShell } from "../components/menu/MenuShell";
+import { CampaignPageFrame } from "../components/campaign/play/CampaignPageFrame";
+import { DeckHand } from "../components/campaign/play/DeckHand";
+import { EnemyPanel } from "../components/campaign/play/EnemyPanel";
+import playStyles from "../components/campaign/play/Play.module.css";
 import { AI_DIFFICULTIES, type SelectableAiDifficulty } from "../constants/ai";
 import { saveActiveGame, useGameStore } from "../stores/gameStore";
 import { FORMAT_DEFAULTS } from "../stores/multiplayerStore";
 import { CampaignObjectivesResult } from "../campaign/CampaignObjectivesList";
 import { CampaignSpoilsPanel } from "../campaign/CampaignSpoilsPanel";
 import { DEFAULT_DECK_FORMAT } from "../campaign/config/campaignConfig";
-import { CampaignStatusBar } from "../campaign/CampaignStatusBar";
 import { buildCatalog } from "../campaign/core/collection";
 import { deckIssues, type DeckFormat } from "../campaign/core/deck";
 import type { EnemyDeck } from "../campaign/core/enemyDeck";
@@ -21,7 +20,6 @@ import { useCampaignStore } from "../campaign/store/campaignStore";
 import { useLimitedPools } from "../campaign/useLimitedPools";
 
 const formatConfig = FORMAT_DEFAULTS.Limited;
-const selectClass = "w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white";
 
 /** Quick match: deck → difficulty → enemy → play; also the result screen and the match-in-progress notice. */
 export function CampaignQuickMatchPage() {
@@ -31,9 +29,7 @@ export function CampaignQuickMatchPage() {
   const [searchParams] = useSearchParams();
   const resultId = searchParams.get("result");
   const navigate = useNavigate();
-  useAudioContext("menu");
 
-  const status = useCampaignStore((s) => s.status);
   const save = useCampaignStore((s) => s.saves.find((x) => x.id === id));
   const { pools } = useLimitedPools();
   const [deckId, setDeckId] = useState("");
@@ -134,148 +130,93 @@ export function CampaignQuickMatchPage() {
   const record = resultId ? save?.history.find((r) => r.id === resultId) : undefined;
   const colorsText = (colors: readonly string[]) => colors.map((c) => t(`quick.colors.${c as "W"}`)).join(t("quick.colorJoin"));
   const bonus = (d: SelectableAiDifficulty) => Math.round((difficultyMultiplier(d) - 1) * 100);
-  const missing = status === "ready" && !save;
 
   return (
-    <div className="menu-scene relative flex min-h-screen flex-col overflow-hidden">
-      <ScreenChrome onBack={() => navigate(`/campaign/${id}`)} />
-      <div className="menu-scene__vignette" />
-      <div className="relative z-10 flex flex-1 flex-col pt-16 sm:pt-20">
-        <MenuShell eyebrow={save?.name ?? t("title")} title={t("quick.title")} description={t("quick.description")} layout="stacked" contentWidthClass="max-w-[760px]">
-          {missing ? (
-            <MenuPanel>
-              <p className="text-sm text-white/70">{t("detail.notFound")}</p>
-            </MenuPanel>
-          ) : (
-            <div className="flex flex-col gap-5">
-              {save && (
-                <MenuPanel>
-                  <CampaignStatusBar save={save} />
-                </MenuPanel>
-              )}
-
-              {resultId && (
-                <MenuPanel>
-                  {record ? (
-                    <div className="flex flex-col gap-3">
-                      <h2 className={`text-xl font-bold ${record.result === "win" ? "text-emerald-300" : "text-red-300"}`}>
-                        {t(record.result === "win" ? "quick.result.win" : "quick.result.loss")}
-                      </h2>
-                      {record.abandoned && <p className="text-sm text-white/60">{t("quick.result.abandoned")}</p>}
-                      <ul className="flex flex-col gap-1 text-sm text-white/80">
-                        <li>{t("quick.result.base", { gold: record.gold.base })}</li>
-                        {record.gold.firstWin > 0 && <li>{t("quick.result.firstWin", { gold: record.gold.firstWin })}</li>}
-                        <li>{t("quick.result.multiplier", { value: record.gold.multiplier.toFixed(2) })}</li>
-                        {record.gold.objectives > 0 && <li>{t("quick.result.objectives", { gold: record.gold.objectives })}</li>}
-                        <li className="font-semibold text-amber-300">{t("quick.result.total", { gold: record.gold.total })}</li>
-                      </ul>
-                      {record.objectives.flatMap((o) =>
-                        o.reward && "wildcard" in o.reward ? [t("quick.result.wildcard", { rarity: t(`rarity.${o.reward.wildcard}`) })] : [],
-                      ).map((line) => (
-                        <p key={line} className="text-sm text-amber-300">{line}</p>
-                      ))}
-                      <CampaignObjectivesResult outcomes={record.objectives} />
-                      <p className="text-xs text-white/50">
-                        {t("quick.result.against", { colors: colorsText(record.enemyColors), set: record.enemySet, difficulty: tMenu(`aiDifficulty.levels.${record.difficulty}`) })}
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        <button type="button" onClick={() => navigate(`/campaign/${id}/quick`)} className={menuButtonClass({ tone: "emerald", size: "sm" })}>
-                          {t("quick.result.again")}
-                        </button>
-                        <button type="button" onClick={() => navigate(`/campaign/${id}`)} className={menuButtonClass({ tone: "slate", size: "sm" })}>
-                          {t("quick.result.back")}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-sm text-white/60">{t("quick.result.notFound")}</p>
-                  )}
-                </MenuPanel>
-              )}
-
-              {spoilNotice && (
-                <MenuPanel>
-                  <p className="text-sm text-emerald-300">{t("quick.spoils.taken", { name: spoilNotice.name })}</p>
-                  {spoilNotice.completed.map((set) => (
-                    <p key={set} className="mt-1 text-sm text-amber-300">{t("quick.spoils.completed", { set })}</p>
-                  ))}
-                </MenuPanel>
-              )}
-
-              {pendingSpoil && (
-                <MenuPanel>
-                  <CampaignSpoilsPanel
-                    key={pendingSpoil.matchId}
-                    saveId={id}
-                    offer={pendingSpoil}
-                    onTaken={(name, completed) => setSpoilNotice({ name, completed })}
-                  />
-                </MenuPanel>
-              )}
-
-              {inProgress && !resultId && (
-                <MenuPanel>
-                  <h2 className="text-base font-semibold text-white">{t("quick.inProgress.title")}</h2>
-                  <p className="mt-1 text-sm text-white/65">{t("quick.inProgress.body", { deck: inProgress.deckName })}</p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => navigate(`/game/${inProgress.id}?mode=ai&format=Limited&players=2&source=campaign`)} className={menuButtonClass({ tone: "emerald", size: "sm" })}>
-                      {t("quick.inProgress.resume")}
-                    </button>
-                    <button type="button" onClick={() => void giveUp()} className={menuButtonClass({ tone: "red", size: "sm" })}>
-                      {t("quick.inProgress.giveUp")}
-                    </button>
-                  </div>
-                </MenuPanel>
-              )}
-
-              {canSetUp && (
+    <CampaignPageFrame id={id} title={t("quick.title")} subtitle={t("quick.description")}>
+      {(frameSave) => (
+        <>
+          {resultId && (
+            <section className={playStyles.panel}>
+              {record ? (
                 <>
-                  <MenuPanel>
-                    <label className="mb-1 block text-sm font-semibold text-white" htmlFor="quick-deck">{t("quick.deck")}</label>
-                    {playable.length === 0 ? (
-                      <p className="text-sm text-white/60">{t("quick.noDecks")}</p>
-                    ) : (
-                      <select id="quick-deck" className={selectClass} value={chosenDeckId} onChange={(e) => setDeckId(e.target.value)}>
-                        {playable.map((deck) => (
-                          <option key={deck.id} value={deck.id}>{deck.name} ({t(`deck.formats.${deck.format}`)})</option>
-                        ))}
-                      </select>
-                    )}
-                    <label className="mb-1 mt-4 block text-sm font-semibold text-white" htmlFor="quick-difficulty">{t("quick.difficulty")}</label>
-                    <select id="quick-difficulty" className={selectClass} value={chosenDifficulty} onChange={(e) => setDifficulty(e.target.value as SelectableAiDifficulty)}>
-                      {AI_DIFFICULTIES.map(({ id: level }) => (
-                        <option key={level} value={level}>
-                          {tMenu(`aiDifficulty.levels.${level}`)} ({t("quick.goldBonus", { percent: `${bonus(level) >= 0 ? "+" : ""}${bonus(level)}` })})
-                        </option>
-                      ))}
-                    </select>
-                  </MenuPanel>
-
-                  <MenuPanel>
-                    <h2 className="text-base font-semibold text-white">{t("quick.enemy")}</h2>
-                    {drawing && <p className="mt-1 text-sm text-white/60">{t("quick.drawing")}</p>}
-                    {!drawing && enemy && (
-                      <p className="mt-1 text-sm text-white/80">
-                        {t("quick.enemyName", { colors: colorsText(enemy.colors) })} — {enemy.setCode}
-                      </p>
-                    )}
-                    {!drawing && enemyFailed && <p className="mt-1 text-sm text-red-300">{t("quick.enemyFailed")}</p>}
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <button type="button" disabled={drawing || playable.length === 0} onClick={() => void drawEnemy()} className={menuButtonClass({ tone: "slate", size: "sm", disabled: drawing || playable.length === 0 })}>
-                        {t("quick.drawAnother")}
-                      </button>
-                      <button type="button" disabled={!enemy || !chosenDeckId || starting} onClick={() => void play()} className={menuButtonClass({ tone: "emerald", size: "sm", disabled: !enemy || !chosenDeckId || starting })}>
-                        {starting ? t("quick.starting") : t("quick.play")}
-                      </button>
-                    </div>
-                    {error && <p className="mt-2 text-sm text-red-300">{t("quick.startError")}</p>}
-                  </MenuPanel>
+                  <h2 className={playStyles.banner} data-win={record.result === "win"}>
+                    {t(record.result === "win" ? "quick.result.win" : "quick.result.loss")}
+                  </h2>
+                  {record.abandoned && <p className={playStyles.muted}>{t("quick.result.abandoned")}</p>}
+                  <ul className={playStyles.lines}>
+                    <li>{t("quick.result.base", { gold: record.gold.base })}</li>
+                    {record.gold.firstWin > 0 && <li>{t("quick.result.firstWin", { gold: record.gold.firstWin })}</li>}
+                    <li>{t("quick.result.multiplier", { value: record.gold.multiplier.toFixed(2) })}</li>
+                    {record.gold.objectives > 0 && <li>{t("quick.result.objectives", { gold: record.gold.objectives })}</li>}
+                    <li className={playStyles.total}>{t("quick.result.total", { gold: record.gold.total })}</li>
+                  </ul>
+                  {record.objectives.flatMap((o) =>
+                    o.reward && "wildcard" in o.reward ? [t("quick.result.wildcard", { rarity: t(`rarity.${o.reward.wildcard}`) })] : [],
+                  ).map((line) => (
+                    <p key={line} className={playStyles.gold}>{line}</p>
+                  ))}
+                  <CampaignObjectivesResult outcomes={record.objectives} />
+                  <p className={playStyles.muted} style={{ margin: "10px 0" }}>
+                    {t("quick.result.against", { colors: colorsText(record.enemyColors), set: record.enemySet, difficulty: tMenu(`aiDifficulty.levels.${record.difficulty}`) })}
+                  </p>
+                  <div className={playStyles.actions}>
+                    <button type="button" onClick={() => navigate(`/campaign/${id}/quick`)} className={playStyles.primary}>{t("quick.result.again")}</button>
+                    <button type="button" onClick={() => navigate(`/campaign/${id}`)} className={playStyles.secondary}>{t("quick.result.back")}</button>
+                  </div>
                 </>
+              ) : (
+                <p className={playStyles.muted}>{t("quick.result.notFound")}</p>
               )}
-            </div>
+            </section>
           )}
-        </MenuShell>
-      </div>
-    </div>
+
+          {spoilNotice && (
+            <section className={playStyles.panel}>
+              <p className={playStyles.ok}>{t("quick.spoils.taken", { name: spoilNotice.name })}</p>
+              {spoilNotice.completed.map((set) => (
+                <p key={set} className={playStyles.gold}>{t("quick.spoils.completed", { set })}</p>
+              ))}
+            </section>
+          )}
+
+          {pendingSpoil && (
+            <section className={playStyles.panel}>
+              <CampaignSpoilsPanel key={pendingSpoil.matchId} saveId={id} offer={pendingSpoil} onTaken={(name, completed) => setSpoilNotice({ name, completed })} />
+            </section>
+          )}
+
+          {inProgress && !resultId && (
+            <section className={playStyles.panel}>
+              <h2 className={playStyles.panelTitle}>{t("quick.inProgress.title")}</h2>
+              <p className={playStyles.muted}>{t("quick.inProgress.body", { deck: inProgress.deckName })}</p>
+              <div className={playStyles.actions}>
+                <button type="button" onClick={() => navigate(`/game/${inProgress.id}?mode=ai&format=Limited&players=2&source=campaign`)} className={playStyles.primary}>
+                  {t("quick.inProgress.resume")}
+                </button>
+                <button type="button" onClick={() => void giveUp()} className={playStyles.danger}>{t("quick.inProgress.giveUp")}</button>
+              </div>
+            </section>
+          )}
+
+          {canSetUp && (
+            <>
+              <section className={playStyles.panel} aria-labelledby="quick-deck-title">
+                <h2 id="quick-deck-title" className={playStyles.panelTitle}>{t("quick.deck")}</h2>
+                <DeckHand saveId={frameSave.id} decks={playable} chosenId={chosenDeckId} onChoose={setDeckId} catalog={catalog} none={t("quick.noDecks")} name="quick-deck" />
+                <label className={playStyles.label} htmlFor="quick-difficulty">{t("quick.difficulty")}</label>
+                <select id="quick-difficulty" className={playStyles.field} value={chosenDifficulty} onChange={(e) => setDifficulty(e.target.value as SelectableAiDifficulty)}>
+                  {AI_DIFFICULTIES.map(({ id: level }) => (
+                    <option key={level} value={level}>
+                      {tMenu(`aiDifficulty.levels.${level}`)} ({t("quick.goldBonus", { percent: `${bonus(level) >= 0 ? "+" : ""}${bonus(level)}` })})
+                    </option>
+                  ))}
+                </select>
+              </section>
+              <EnemyPanel enemy={enemy} drawing={drawing} failed={enemyFailed} canDraw={playable.length > 0} canPlay={!!enemy && !!chosenDeckId} starting={starting} error={error} onDraw={() => void drawEnemy()} onPlay={() => void play()} />
+            </>
+          )}
+        </>
+      )}
+    </CampaignPageFrame>
   );
 }

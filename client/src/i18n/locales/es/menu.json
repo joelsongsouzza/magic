@@ -87,6 +87,10 @@
       "title": "Jugar en línea",
       "description": "Hospeda una sala, únete por código o reconéctate al multijugador."
     },
+    "campaign": {
+      "title": "Campaign",
+      "description": "Build your collection, open boosters and take on the AI."
+    },
     "draft": {
       "title": "Draft",
       "description": "Draft Rápido contra la IA, draft de cube o aloja un pod draft."

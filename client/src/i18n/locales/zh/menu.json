@@ -87,6 +87,10 @@
       "title": "在线对战",
       "description": "创建房间、通过代码加入，或重新连接多人对战。"
     },
+    "campaign": {
+      "title": "Campaign",
+      "description": "Build your collection, open boosters and take on the AI."
+    },
     "draft": {
       "title": "轮抽",
       "description": "与 AI 快速轮抽、Cube 轮抽，或主持一桌轮抽。"

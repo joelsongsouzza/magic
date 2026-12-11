@@ -17,6 +17,7 @@ import { testPool } from "./fixtures";
 
 vi.mock("../../audio/useAudioContext", () => ({ useAudioContext: () => {} }));
 vi.mock("../../components/chrome/ScreenChrome", () => ({ ScreenChrome: () => null }));
+vi.mock("../../components/campaign/home/useArt", () => ({ useArt: () => null }));
 
 afterEach(() => {
   cleanup();
@@ -160,15 +161,17 @@ describe("CampaignDetailPage links", () => {
   it("opens missions and statistics, and flags the open weekly tournament", async () => {
     const id = await setup((s) => s);
     at(`/campaign/${id}`);
-    await screen.findByRole("button", { name: "Missions" });
-    expect(screen.getByRole("button", { name: "Statistics" })).toBeInTheDocument();
-    expect(screen.getByText("The weekly tournament is open this week.")).toBeInTheDocument();
+    const bar = await screen.findByTestId("campaign-top-bar");
+    expect(screen.getByRole("link", { name: "See all missions" })).toHaveAttribute("href", `/campaign/${id}/missions`);
+    expect(within(bar).getByRole("link", { name: "Statistics" })).toHaveAttribute("href", `/campaign/${id}/stats`);
+    expect(screen.getByTestId("tile-weekly")).toHaveTextContent("Open this week");
   });
 
-  it("hides the weekly notice once this week's weekly was entered", async () => {
+  it("marks the weekly tile as played once this week's weekly was entered", async () => {
     const id = await setup((s) => ({ ...s, tournamentDays: { ...s.tournamentDays, weekly: weekOfDay(localDay(new Date())) } }));
     at(`/campaign/${id}`);
-    await screen.findByRole("button", { name: "Missions" });
-    expect(screen.queryByText("The weekly tournament is open this week.")).not.toBeInTheDocument();
+    await screen.findByTestId("tile-weekly");
+    expect(screen.getByTestId("tile-weekly")).toHaveTextContent("Played this week");
+    expect(screen.getByTestId("tile-weekly")).not.toHaveTextContent("Open this week");
   });
 });
