@@ -218,7 +218,9 @@
       "already-bought": "Já comprada hoje.",
       "unknown-campaign": "Campanha não encontrada.",
       "failed": "A compra falhou."
-    }
+    },
+    "buy": "Comprar",
+    "notEnough": "Ouro insuficiente"
   },
   "recycle": {
     "open": "Reciclar",

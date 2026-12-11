@@ -218,7 +218,9 @@
       "already-bought": "Already bought today.",
       "unknown-campaign": "Campaign not found.",
       "failed": "The purchase failed."
-    }
+    },
+    "buy": "Buy",
+    "notEnough": "Not enough gold"
   },
   "recycle": {
     "open": "Recycle",

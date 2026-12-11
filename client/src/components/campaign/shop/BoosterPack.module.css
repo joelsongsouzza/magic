@@ -1,0 +1,304 @@
+/* A sealed booster drawn in CSS: --w is its width, --u one hundredth of it, so everything scales with the size. */
+.pack {
+  --u: calc(var(--w) / 100);
+  --c1: hsl(var(--h1) 62% 46%);
+  --c2: hsl(var(--h2) 58% 18%);
+  --edge: hsl(var(--h1) 70% 74%);
+  --ink: #fff;
+  position: relative;
+  display: block;
+  width: var(--w);
+  aspect-ratio: 5 / 8;
+  flex: none;
+  color: var(--ink);
+  filter: drop-shadow(0 calc(var(--u) * 4) calc(var(--u) * 6) rgba(0, 0, 0, 0.55));
+}
+
+.collector,
+.god {
+  --c1: #e2c070;
+  --c2: #6e4e14;
+  --edge: #fff0b8;
+  --ink: #fff8e0;
+}
+
+.god {
+  --c1: #f4cf6a;
+  --c2: #7a5208;
+  filter: drop-shadow(0 0 calc(var(--u) * 7) rgba(255, 214, 102, 0.85)) drop-shadow(0 calc(var(--u) * 4) calc(var(--u) * 6) rgba(0, 0, 0, 0.55));
+}
+
+.body,
+.lid {
+  position: absolute;
+  inset: 0;
+}
+
+.body {
+  clip-path: var(--body-clip);
+}
+
+.lid {
+  clip-path: var(--lid-clip);
+  transform-origin: 0% 100%;
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 22%, transparent 78%, rgba(0, 0, 0, 0.28)),
+    radial-gradient(ellipse at 50% 38%, hsl(var(--h2) 80% 62% / 0.55), transparent 62%),
+    linear-gradient(168deg, var(--c1), var(--c2));
+  box-shadow: inset 0 0 0 calc(var(--u) * 1.2) var(--edge), inset 0 0 calc(var(--u) * 8) rgba(0, 0, 0, 0.45);
+}
+
+/* the vertical seam down the back of a real pack, and the shading either side of it */
+.crease {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent 47.5%, rgba(0, 0, 0, 0.3) 50%, transparent 52.5%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.22), transparent 14%, transparent 86%, rgba(0, 0, 0, 0.22));
+}
+
+/* the crimped (heat-sealed) strips at both ends */
+.ridge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.32) 0 calc(var(--u) * 0.7), rgba(255, 255, 255, 0.18) calc(var(--u) * 0.7) calc(var(--u) * 1.6), transparent calc(var(--u) * 1.6) calc(var(--u) * 2.6)),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgba(0, 0, 0, 0.25));
+}
+
+.ridgeTop {
+  top: 0;
+  height: 11%;
+  border-bottom: calc(var(--u) * 0.6) solid rgba(0, 0, 0, 0.35);
+}
+
+.ridgeBottom {
+  bottom: 0;
+  height: 9%;
+  border-top: calc(var(--u) * 0.6) solid rgba(0, 0, 0, 0.35);
+}
+
+.sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 34%, rgba(255, 255, 255, 0.32) 47%, rgba(255, 255, 255, 0.05) 54%, transparent 62%);
+  background-size: 260% 100%;
+  background-position: 120% 0;
+  mix-blend-mode: screen;
+  animation: sheen 5.5s ease-in-out infinite;
+}
+
+.god .sheen {
+  background:
+    linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.5) 46%, transparent 62%),
+    linear-gradient(135deg, rgba(255, 90, 160, 0.25), rgba(90, 200, 255, 0.25), rgba(255, 230, 90, 0.3));
+  background-size: 260% 100%, 100% 100%;
+  background-position: 120% 0, 0 0;
+}
+
+.collector .sheen {
+  background-image:
+    linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.45) 46%, transparent 62%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0 calc(var(--u) * 2), transparent calc(var(--u) * 2) calc(var(--u) * 5));
+  background-size: 260% 100%, 100% 100%;
+  background-position: 120% 0, 0 0;
+}
+
+.kind {
+  position: absolute;
+  top: 14.5%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: calc(var(--u) * 5.4);
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-indent: 0.28em;
+  text-transform: uppercase;
+  color: var(--edge);
+  text-shadow: 0 calc(var(--u) * 0.6) calc(var(--u) * 1.4) rgba(0, 0, 0, 0.7);
+}
+
+.emblem {
+  position: absolute;
+  top: 24%;
+  left: 21%;
+  width: 58%;
+  height: auto;
+  filter: drop-shadow(0 calc(var(--u) * 1.6) calc(var(--u) * 2.4) rgba(0, 0, 0, 0.55));
+}
+
+/* the edition's set symbol, big in the middle like on a real pack */
+.symbolWrap {
+  position: absolute;
+  top: 22%;
+  left: 17%;
+  width: 66%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(10, 6, 24, 0.55), rgba(10, 6, 24, 0.2) 62%, transparent 72%);
+  box-shadow: 0 0 calc(var(--u) * 6) hsl(var(--h2) 80% 60% / 0.35);
+}
+
+.symbol {
+  font-size: calc(var(--u) * 40);
+  line-height: 1;
+  color: var(--edge);
+  text-shadow: 0 calc(var(--u) * 1.2) calc(var(--u) * 2.4) rgba(0, 0, 0, 0.7), 0 0 calc(var(--u) * 5) rgba(255, 255, 255, 0.25);
+}
+
+.gemOuter {
+  fill: var(--edge);
+}
+
+.gemMid {
+  fill: hsl(var(--h1) 55% 30%);
+}
+
+.gemFacetA {
+  fill: hsl(var(--h2) 80% 72%);
+}
+
+.gemFacetB {
+  fill: hsl(var(--h1) 70% 48%);
+}
+
+.gemFacetC {
+  fill: hsl(var(--h1) 65% 34%);
+}
+
+.collector .gemMid,
+.god .gemMid {
+  fill: #7a5a1f;
+}
+
+.collector .gemFacetA,
+.god .gemFacetA {
+  fill: #fff0b8;
+}
+
+.collector .gemFacetB,
+.god .gemFacetB {
+  fill: #d8a840;
+}
+
+.collector .gemFacetC,
+.god .gemFacetC {
+  fill: #a47a24;
+}
+
+.gemCode {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  fill: #fff;
+  stroke: rgba(0, 0, 0, 0.55);
+  stroke-width: 2.4px;
+  paint-order: stroke;
+}
+
+.plate {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  bottom: 12.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 0.8);
+  padding: calc(var(--u) * 2.4) calc(var(--u) * 2) calc(var(--u) * 2.2);
+  border: calc(var(--u) * 0.7) solid var(--edge);
+  border-radius: calc(var(--u) * 2);
+  background: linear-gradient(180deg, rgba(10, 6, 24, 0.82), rgba(10, 6, 24, 0.58));
+  text-align: center;
+}
+
+.name {
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 7.4);
+  font-weight: 700;
+  line-height: 1.12;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.year {
+  font-size: calc(var(--u) * 5);
+  letter-spacing: 0.22em;
+  color: var(--edge);
+}
+
+.count {
+  position: absolute;
+  top: calc(var(--u) * -3);
+  right: calc(var(--u) * -4);
+  z-index: 2;
+  min-width: calc(var(--u) * 20);
+  padding: calc(var(--u) * 1) calc(var(--u) * 5);
+  border-radius: 999px;
+  text-align: center;
+  font-size: calc(var(--u) * 8.6);
+  font-weight: 800;
+  color: #1a1206;
+  background: var(--gold-light, #f2dba0);
+  box-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 0, 0.5);
+}
+
+/* tearing: the crimped lid peels off the top of the pack */
+.tearing .lid {
+  animation: peel 0.8s cubic-bezier(0.3, 0, 0.7, 1) 0.2s forwards;
+}
+
+.still .sheen {
+  animation: none;
+  background-position: 70% 0;
+}
+
+.still .lid,
+.still.tearing .lid {
+  animation: none;
+}
+
+.still.tearing .lid {
+  opacity: 0;
+}
+
+@keyframes sheen {
+  0%,
+  18% {
+    background-position: 120% 0;
+  }
+  62%,
+  100% {
+    background-position: -20% 0;
+  }
+}
+
+@keyframes peel {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translate(18%, -70%) rotate(32deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheen {
+    animation: none;
+    background-position: 70% 0;
+  }
+}
