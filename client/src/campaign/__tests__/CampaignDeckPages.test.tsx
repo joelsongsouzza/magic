@@ -13,6 +13,9 @@ import { testPool } from "./fixtures";
 
 vi.mock("../../audio/useAudioContext", () => ({ useAudioContext: () => {} }));
 vi.mock("../../components/chrome/ScreenChrome", () => ({ ScreenChrome: () => null }));
+// The pictures come from Scryfall; the text frame alone is enough here.
+vi.mock("../../components/campaign/collection/useCardPicture", () => ({ useCardPicture: () => null }));
+vi.mock("../../components/campaign/home/useArt", () => ({ useArt: () => null }));
 vi.mock("../persistence/cardFacts", () => ({
   loadCardFacts: async () => (name: string) => ({ manaCost: name === "C1" ? "{R}" : "{G}", isLand: false }),
 }));
@@ -103,19 +106,49 @@ describe("CampaignDeckPage", () => {
 });
 
 describe("CampaignCollectionPage", () => {
-  it("lists the edition and filters to missing cards", async () => {
-    const { id } = await setup();
-    render(
+  function renderCollection(id: string) {
+    return render(
       <MemoryRouter initialEntries={[`/campaign/${id}/collection`]}>
         <Routes>
           <Route path="/campaign/:id/collection" element={<CampaignCollectionPage />} />
         </Routes>
       </MemoryRouter>,
     );
-    await screen.findByText("C1");
-    expect(screen.getByText("C6")).toBeTruthy();
+  }
+
+  it("shows the top bar, the editions and the cards, and filters to missing cards", async () => {
+    const { id } = await setup();
+    useCampaignStore.setState({ status: "ready" });
+    renderCollection(id);
+    await screen.findByText("C1", { selector: "div" });
+    expect(screen.getByTestId("campaign-top-bar")).toBeTruthy();
+    expect(screen.getByTestId("wildcard-wallet")).toBeTruthy();
+    expect(screen.getByText("C6", { selector: "div" })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Show"), { target: { value: "missing" } });
-    await waitFor(() => expect(screen.queryByText("C1")).toBeNull());
-    expect(screen.getByText("C3")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText("C1", { selector: "div" })).toBeNull());
+    expect(screen.getByText("C3", { selector: "div" })).toBeTruthy();
+  });
+
+  it("opens a card large and buys it with a Wildcard", async () => {
+    const { id } = await setup();
+    useCampaignStore.setState({ status: "ready" });
+    const held = useCampaignStore.getState().saves.find((x) => x.id === id)!;
+    useCampaignStore.setState({ saves: [{ ...held, wildcards: { ...held.wildcards, common: 2 } }], status: "ready" });
+    renderCollection(id);
+    await screen.findByText("C1", { selector: "div" });
+    fireEvent.click(screen.getByRole("button", { name: "Open C1" }));
+    const dialog = screen.getByRole("dialog", { name: "C1" });
+    expect(within(dialog).getByText(/Costs one Common Wildcard/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: /Wildcard/ }));
+    await screen.findByText("You bought C1.");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("shows the not-found message for an unknown campaign", async () => {
+    await setup();
+    useCampaignStore.setState({ status: "ready" });
+    renderCollection("nope");
+    await screen.findByText("Campaign not found.");
   });
 });

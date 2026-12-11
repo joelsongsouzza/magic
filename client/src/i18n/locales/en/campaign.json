@@ -88,7 +88,18 @@
       "unknown-card": "That card cannot be bought.",
       "no-wildcard": "No Wildcard of that rarity.",
       "unknown-campaign": "Campaign not found."
-    }
+    },
+    "cards": "Cards",
+    "recycle": "Recycle",
+    "parts": "Parts of the collection",
+    "summary": "{{owned}} cards owned in {{editions}} editions",
+    "editionSearch": "Search editions",
+    "wildcards": "Wildcards held",
+    "zoom": "Open {{name}}",
+    "missing": "missing",
+    "wildcardCost": "Costs one {{rarity}} Wildcard. You have {{have}}.",
+    "close": "Close",
+    "more": "Show {{count}} more cards"
   },
   "deck": {
     "heading": "Decks",

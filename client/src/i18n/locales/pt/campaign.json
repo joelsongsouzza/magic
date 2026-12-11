@@ -88,7 +88,18 @@
       "unknown-card": "Essa carta não pode ser comprada.",
       "no-wildcard": "Sem Wildcard dessa raridade.",
       "unknown-campaign": "Campanha não encontrada."
-    }
+    },
+    "cards": "Cartas",
+    "recycle": "Reciclar",
+    "parts": "Partes da coleção",
+    "summary": "{{owned}} cartas na coleção, em {{editions}} edições",
+    "editionSearch": "Buscar edições",
+    "wildcards": "Coringas que você tem",
+    "zoom": "Abrir {{name}}",
+    "missing": "faltando",
+    "wildcardCost": "Custa 1 Coringa {{rarity}}. Você tem {{have}}.",
+    "close": "Fechar",
+    "more": "Mostrar mais {{count}} cartas"
   },
   "deck": {
     "heading": "Decks",
