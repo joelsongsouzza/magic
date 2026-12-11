@@ -87,6 +87,10 @@
       "title": "Graj online",
       "description": "Załóż pokój, dołącz przez kod lub połącz się ponownie z trybem wieloosobowym."
     },
+    "campaign": {
+      "title": "Campaign",
+      "description": "Build your collection, open boosters and take on the AI."
+    },
     "draft": {
       "title": "Draft",
       "description": "Szybki draft przeciwko AI, draft kostkowy lub hostuj draft podu."

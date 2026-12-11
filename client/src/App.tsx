@@ -33,6 +33,7 @@ const JumpstartPage = lazy(() =>
   import("./pages/JumpstartPage").then((m) => ({ default: m.JumpstartPage })),
 );
 const CampaignListPage = lazy(() => import("./pages/CampaignListPage").then((m) => ({ default: m.CampaignListPage })));
+const CampaignDecksPage = lazy(() => import("./pages/CampaignDecksPage").then((m) => ({ default: m.CampaignDecksPage })));
 const CampaignDetailPage = lazy(() => import("./pages/CampaignDetailPage").then((m) => ({ default: m.CampaignDetailPage })));
 const CampaignCollectionPage = lazy(() => import("./pages/CampaignCollectionPage").then((m) => ({ default: m.CampaignCollectionPage })));
 const CampaignShopPage = lazy(() => import("./pages/CampaignShopPage").then((m) => ({ default: m.CampaignShopPage })));
@@ -157,7 +158,7 @@ function AppContent() {
             <Route path="/setup" element={<DevStrict><GameSetupPage /></DevStrict>} />
             <Route path="/jumpstart" element={<DevStrict><JumpstartPage /></DevStrict>} />
             <Route path="/campaign" element={<DevStrict><CampaignListPage /></DevStrict>} />
-            <Route path="/campaign/:id" element={<DevStrict><CampaignDetailPage /></DevStrict>} />
+            <Route path="/campaign/:id/decks" element={<DevStrict><CampaignDecksPage /></DevStrict>} />
             <Route path="/campaign/:id/collection" element={<DevStrict><CampaignCollectionPage /></DevStrict>} />
             <Route path="/campaign/:id/shop" element={<DevStrict><CampaignShopPage /></DevStrict>} />
             <Route path="/campaign/:id/quick" element={<DevStrict><CampaignQuickMatchPage /></DevStrict>} />
@@ -178,6 +179,8 @@ function AppContent() {
             <Route path="/draft-pod" element={<DraftPodPage />} />
             <Route path="/draft-spectator" element={<DraftSpectatorPage />} />
           </Route>
+          {/* The campaign's home is full-screen, like a match: its own top bar replaces the shell's rail and controls. */}
+          <Route path="/campaign/:id" element={<DevStrict><CampaignDetailPage /></DevStrict>} />
           <Route element={<GamePresentationLayout />}>
             <Route path="/game/:id" element={<GameRouteElement />} />
             <Route path="/replay" element={<ReplayPage />} />

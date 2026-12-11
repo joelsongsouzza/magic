@@ -30,6 +30,12 @@ importers:
       '@fontsource-variable/newsreader':
         specifier: ^5.2.10
         version: 5.2.10
+      '@fontsource/cinzel':
+        specifier: ^5.3.0
+        version: 5.3.1
+      '@fontsource/eb-garamond':
+        specifier: ^5.3.0
+        version: 5.3.1
       '@supabase/supabase-js':
         specifier: ^2.106.2
         version: 2.106.2
@@ -1415,6 +1421,12 @@ packages:
 
   '@fontsource-variable/newsreader@5.2.10':
     resolution: {integrity: sha512-MdI2iRwrqWpMOU/2aV2BgfZ4dJNlj/XlYaY8Zb7t87mWqHskYW0XiUANkt1cyOCiEfW2VQ0bQ5vZgGPp6B2B4w==}
+
+  '@fontsource/cinzel@5.3.1':
+    resolution: {integrity: sha512-ufbWVewK5gDCQ2PFu4JX2jQ6IQxXyyLfcLBTHew8DXnF20/sXwewVK/mE1awA4/c03zKSJk5L/YxwEwcBRXmzg==}
+
+  '@fontsource/eb-garamond@5.3.1':
+    resolution: {integrity: sha512-rKimc2/mIGE1pYiEr9AlORAUh53rpw1xFcbE98BDNnFo8b8J6mofOwxO+fdtTxmCQEX2Kj6JI5vRCMAhLZjdog==}
 
   '@gulpjs/to-absolute-glob@4.0.0':
     resolution: {integrity: sha512-kjotm7XJrJ6v+7knhPaRgaT6q8F8K2jiafwYdNHLzmV0uGLuZY43FK6smNSHUPrhq5kX2slCUy+RGG/xGqmIKA==}
@@ -6308,6 +6320,10 @@ snapshots:
   '@fontsource-variable/jetbrains-mono@5.2.8': {}
 
   '@fontsource-variable/newsreader@5.2.10': {}
+
+  '@fontsource/cinzel@5.3.1': {}
+
+  '@fontsource/eb-garamond@5.3.1': {}
 
   '@gulpjs/to-absolute-glob@4.0.0':
     dependencies:

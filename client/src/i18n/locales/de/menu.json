@@ -87,6 +87,10 @@
       "title": "Online spielen",
       "description": "Hoste einen Raum, tritt per Code bei oder verbinde dich erneut mit dem Mehrspielermodus."
     },
+    "campaign": {
+      "title": "Campaign",
+      "description": "Build your collection, open boosters and take on the AI."
+    },
     "draft": {
       "title": "Draft",
       "description": "Quick Draft gegen KI, Cube-Draft oder hoste einen Pod-Draft."

@@ -87,6 +87,10 @@
       "title": "オンラインでプレイ",
       "description": "ルームの作成、コードでの参加、対戦への再接続ができます。"
     },
+    "campaign": {
+      "title": "Campaign",
+      "description": "Build your collection, open boosters and take on the AI."
+    },
     "draft": {
       "title": "ドラフト",
       "description": "AIとのクイック・ドラフト、キューブ・ドラフト、卓でドラフトを行います。"

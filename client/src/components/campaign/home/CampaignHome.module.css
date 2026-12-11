@@ -1,0 +1,990 @@
+/*
+ * The Início of a campaign, laid out as the Arena's home: a land of the map behind everything (the map's own backdrop, palette in
+ * --sky/--mid/--deep/--accent/--mist), a big carousel on the left, three art tiles on the right, and along the bottom the player, the missions
+ * as prize medallions and the Jogar button.
+ */
+
+.scene {
+  --gold: #d8b978;
+  --gold-light: #f2dba0;
+  --purple-light: #a98fd8;
+  --border: #241d38;
+  --font-display: 'EB Garamond', 'Newsreader Variable', Georgia, serif;
+  --font-serif: 'EB Garamond', 'Newsreader Variable', Georgia, 'Times New Roman', serif;
+  --font-caps: 'Cinzel', 'EB Garamond', Georgia, serif;
+  --font-body: system-ui, sans-serif;
+  --gold-1: #fff3c9;
+  --gold-2: #e8c272;
+  --gold-3: #a8792f;
+  --frame: rgba(14, 11, 20, 0.78);
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 66px);
+  min-height: 600px;
+  margin-top: 66px;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--deep);
+  color: #f4ead2;
+}
+
+.content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: clamp(16px, 4vh, 56px) clamp(16px, 4vw, 64px) 18px;
+}
+
+/* ---- notices ------------------------------------------------------------------------------------------------- */
+
+.toasts {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 5;
+  display: grid;
+  gap: 6px;
+  width: min(640px, calc(100% - 32px));
+  transform: translateX(-50%);
+}
+
+.toast {
+  margin: 0;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(216, 185, 120, 0.45);
+  background: rgba(20, 15, 28, 0.92);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  color: var(--gold-light);
+  font-size: 14px;
+  text-align: center;
+}
+
+.toastError {
+  border-color: rgba(203, 142, 142, 0.6);
+  color: #f0c9c9;
+}
+
+/* ---- the carousel and the tiles ------------------------------------------------------------------------------ */
+
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: clamp(14px, 1.8vw, 26px);
+  flex: 1;
+  min-height: 0;
+  max-height: 560px;
+}
+
+.featured {
+  position: relative;
+  min-height: 0;
+}
+
+.slide,
+.tileInner {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 4px;
+  background:
+    radial-gradient(ellipse at 30% 20%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 60%),
+    linear-gradient(160deg, var(--mid), var(--deep));
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 0 0 3px rgba(216, 185, 120, 0.18),
+    0 14px 34px rgba(0, 0, 0, 0.55);
+}
+
+.slide {
+  animation: slideIn 0.5s ease both;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0.2;
+  }
+}
+
+.panelArt {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 30%;
+  opacity: 0;
+  transform: scale(1.04);
+  transition:
+    opacity 0.6s ease,
+    transform 8s ease;
+}
+
+.panelArtLoaded {
+  opacity: 1;
+}
+
+.slide:hover .panelArt,
+.tile:hover .panelArt {
+  transform: scale(1.08);
+}
+
+.panelShade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 45%, rgba(8, 6, 12, 0.88) 82%);
+}
+
+.slideCaption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 18px 26px 22px;
+  background: rgba(10, 8, 14, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.slideTitle {
+  margin: 0 0 6px;
+  font-family: var(--font-serif);
+  font-size: clamp(22px, 2.3vw, 32px);
+  font-weight: 600;
+  color: #fff6e2;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+
+.slideText {
+  margin: 0 0 12px;
+  max-width: 62ch;
+  font-size: clamp(14px, 1.15vw, 17px);
+  line-height: 1.45;
+  color: #efe6d4;
+}
+
+.slideAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 214, 140, 0.55);
+  background: rgba(216, 185, 120, 0.16);
+  color: var(--gold-light);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.slideAction:hover {
+  background: rgba(216, 185, 120, 0.3);
+}
+
+.arrow {
+  position: absolute;
+  top: 42%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 64px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #0b0910;
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.55));
+  cursor: pointer;
+  opacity: 0.85;
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.arrow:hover {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+.arrowLeft {
+  left: 10px;
+}
+
+.arrowRight {
+  right: 10px;
+}
+
+.dots {
+  position: absolute;
+  left: 50%;
+  bottom: -22px;
+  display: flex;
+  gap: 10px;
+  transform: translateX(-50%);
+}
+
+.dot,
+.dotActive {
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  border: none;
+  background: rgba(10, 8, 14, 0.85);
+  transform: rotate(45deg);
+  cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.dotActive {
+  background: #fff;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
+}
+
+.side {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 1.4vh, 16px);
+  min-height: 0;
+}
+
+.tile {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tile:focus-visible .tileInner,
+.slideAction:focus-visible {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 2px;
+}
+
+.tileInner .panelShade {
+  background: linear-gradient(180deg, transparent 25%, rgba(8, 6, 12, 0.82) 70%);
+}
+
+.tileText {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  gap: 2px;
+  padding: 10px 16px 12px;
+  background: rgba(10, 8, 14, 0.5);
+}
+
+.tileTitle {
+  font-family: var(--font-serif);
+  font-size: clamp(19px, 1.6vw, 24px);
+  font-weight: 600;
+  color: #fff6e2;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+.tileLine {
+  font-size: 14px;
+  color: #e8dfcf;
+}
+
+.tileIcon {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
+}
+
+.tileDone {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #a6e3a6, #4f9a4f);
+  color: #0d1f0d;
+  font-weight: 800;
+  box-shadow: 0 0 10px rgba(142, 203, 142, 0.8);
+}
+
+/* ---- the bottom row ------------------------------------------------------------------------------------------ */
+
+.bottom {
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) auto minmax(250px, 1fr);
+  align-items: end;
+  gap: 16px;
+  margin-top: clamp(30px, 5vh, 54px);
+}
+
+.player {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  align-self: center;
+}
+
+.emblem {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  background: radial-gradient(circle at 35% 30%, #5b3f92, #1b1233);
+  color: var(--gold-light);
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 700;
+  box-shadow: 0 0 16px rgba(216, 185, 120, 0.35);
+}
+
+.playerText {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.playerName {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 600;
+  color: #fff6e2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+.playerRank {
+  font-size: 13px;
+  color: var(--gold-light);
+}
+
+.export {
+  justify-self: start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #c9bfd9;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.export:hover {
+  color: var(--gold-light);
+}
+
+/* the missions */
+
+.missions {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+}
+
+.missionGroup {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.missionGroup + .missionGroup {
+  padding-left: 18px;
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.mission {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.missionCount {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f4ead2;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  font-variant-numeric: tabular-nums;
+}
+
+.medallion {
+  --share: 0deg;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #2c2238 56%, transparent 57%),
+    conic-gradient(from 0deg, #ffb347 var(--share), rgba(0, 0, 0, 0.55) var(--share));
+  box-shadow:
+    0 0 0 2px #6b5326,
+    0 6px 14px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.medallion:hover,
+.medallion:focus-visible {
+  transform: translateY(-3px) scale(1.05);
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--gold-light),
+    0 8px 18px rgba(0, 0, 0, 0.65);
+}
+
+.medallionAmount {
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  padding: 0 5px;
+  transform: translateX(-50%);
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  -webkit-text-stroke: 3px #2a1c0f;
+  paint-order: stroke fill;
+  white-space: nowrap;
+}
+
+.mission[data-done='true'][data-claimed='false'] .medallion {
+  animation: ready 1.6s ease-in-out infinite;
+}
+
+@keyframes ready {
+  50% {
+    box-shadow:
+      0 0 0 2px #ffe7a1,
+      0 0 22px 6px rgba(255, 190, 80, 0.75);
+  }
+}
+
+.mission[data-claimed='true'] .medallion {
+  filter: grayscale(0.85) brightness(0.65);
+  cursor: default;
+}
+
+.rewardPicture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6));
+}
+
+.rewardCorner {
+  position: absolute;
+  right: -12px;
+  bottom: -6px;
+}
+
+.missionTip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  z-index: 6;
+  display: grid;
+  gap: 3px;
+  width: 230px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(216, 185, 120, 0.5);
+  background: rgba(16, 12, 24, 0.96);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 6px);
+  transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+  pointer-events: none;
+}
+
+.mission:hover .missionTip,
+.mission:focus-within .missionTip,
+.mission[data-open='true'] .missionTip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+.missionTipKind {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--purple-light);
+}
+
+.missionTipText {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff6e2;
+}
+
+.missionTipPrize {
+  font-size: 13px;
+  color: var(--gold-light);
+}
+
+.missionTipStatus {
+  font-size: 12px;
+  color: #c9bfd9;
+}
+
+.missionsAll {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 34px;
+  height: 34px;
+  margin-top: 18px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(10, 8, 14, 0.6);
+  color: #e8dfcf;
+}
+
+.missionsAll:hover {
+  color: var(--gold-light);
+  border-color: var(--gold);
+}
+
+/* the Jogar button and its menu */
+
+.play {
+  position: relative;
+  justify-self: end;
+  align-self: center;
+}
+
+.playButton {
+  position: relative;
+  min-width: 300px;
+  height: 78px;
+  padding: 0 40px;
+  border: 2px solid #ffd9a6;
+  border-radius: 40px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 45%),
+    linear-gradient(90deg, #f05a14, #ff8a2a 45%, #f56a1c);
+  box-shadow:
+    0 0 0 3px rgba(120, 30, 0, 0.6),
+    0 0 28px rgba(255, 120, 40, 0.65),
+    inset 0 -6px 12px rgba(120, 30, 0, 0.45);
+  color: #fff;
+  font-family: var(--font-serif);
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-shadow: 0 3px 0 #7a2a06, 0 0 12px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.playButton:hover,
+.playButton[aria-expanded='true'] {
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 0 3px rgba(120, 30, 0, 0.6),
+    0 0 40px rgba(255, 140, 50, 0.9),
+    inset 0 -6px 12px rgba(120, 30, 0, 0.45);
+}
+
+.playButton:focus-visible {
+  outline: 3px solid #fff3c9;
+  outline-offset: 3px;
+}
+
+.playMenu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 14px);
+  z-index: 6;
+  display: grid;
+  gap: 8px;
+  width: 340px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(216, 185, 120, 0.45);
+  background: rgba(16, 12, 24, 0.95);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+  animation: menuIn 0.18s ease both;
+}
+
+@keyframes menuIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.playMode {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(90deg, rgba(109, 79, 160, 0.28), rgba(109, 79, 160, 0.06));
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+
+.playMode:hover,
+.playMode:focus-visible {
+  outline: none;
+  border-color: rgba(255, 190, 90, 0.7);
+  background: linear-gradient(90deg, rgba(240, 120, 40, 0.35), rgba(240, 120, 40, 0.06));
+  transform: translateX(-3px);
+}
+
+.playModeIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(216, 185, 120, 0.14);
+  color: var(--gold-light);
+}
+
+.playModeText {
+  display: grid;
+  gap: 2px;
+}
+
+.playModeTitle {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 600;
+  color: #fff6e2;
+}
+
+.playModeSub {
+  font-size: 13px;
+  color: #c9bfd9;
+}
+
+/* ---- the boosters' shelf ------------------------------------------------------------------------------------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(5, 4, 8, 0.7);
+  backdrop-filter: blur(4px);
+}
+
+.shelf {
+  width: min(980px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 20px 24px 26px;
+  border-radius: 14px;
+  border: 1px solid rgba(216, 185, 120, 0.4);
+  background: linear-gradient(180deg, #1b1527, #100c18);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+}
+
+.shelfHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.shelfTitle {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 26px;
+  color: var(--gold-light);
+}
+
+.shelfClose {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.packs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pack {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.packName {
+  font-size: 14px;
+  text-align: center;
+}
+
+.packActions {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+/* ---- smaller screens ----------------------------------------------------------------------------------------- */
+
+@media (max-width: 1180px) {
+  .bottom {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'missions missions'
+      'player play';
+    row-gap: 14px;
+  }
+
+  .missions {
+    grid-area: missions;
+    justify-self: center;
+  }
+
+  .player {
+    grid-area: player;
+  }
+
+  .play {
+    grid-area: play;
+  }
+}
+
+@media (max-width: 860px) {
+  .scene {
+    height: auto;
+    min-height: calc(100vh - 66px);
+  }
+
+  .content {
+    height: auto;
+    padding: 14px 16px 110px;
+  }
+
+  .main {
+    grid-template-columns: 1fr;
+    max-height: none;
+  }
+
+  .featured {
+    height: 300px;
+    margin-bottom: 26px;
+  }
+
+  .side {
+    grid-template-rows: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    height: 130px;
+  }
+
+  .tileText {
+    padding: 8px 10px;
+  }
+
+  .tileLine {
+    font-size: 12px;
+  }
+
+  .tileIcon {
+    display: none;
+  }
+
+  .bottom {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'missions'
+      'player';
+    margin-top: 40px;
+  }
+
+  .missions {
+    justify-self: stretch;
+    overflow-x: auto;
+    padding: 4px 4px 8px;
+    /* the tips open upward: leave them room inside the scroller */
+    padding-top: 150px;
+    margin-top: -146px;
+    scrollbar-width: thin;
+  }
+
+  .missionTip {
+    width: 190px;
+  }
+
+  .mission:first-child .missionTip {
+    left: 0;
+    transform: translate(0, 6px);
+  }
+
+  .mission:first-child:hover .missionTip,
+  .mission:first-child:focus-within .missionTip,
+  .mission:first-child[data-open='true'] .missionTip {
+    transform: translate(0, 0);
+  }
+
+  .play {
+    position: fixed;
+    right: 14px;
+    bottom: 14px;
+    z-index: 8;
+  }
+
+  .playButton {
+    min-width: 0;
+    height: 60px;
+    padding: 0 30px;
+    font-size: 28px;
+  }
+
+  .playMenu {
+    width: min(340px, calc(100vw - 28px));
+  }
+}
+
+@media (max-width: 560px) {
+  .side {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  .tile {
+    height: 96px;
+  }
+
+  .featured {
+    height: 280px;
+  }
+
+  .slideCaption {
+    padding: 12px 16px 14px;
+  }
+
+  .arrow {
+    top: 30%;
+  }
+
+  .medallion {
+    width: 62px;
+    height: 62px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .playMenu,
+  .mission[data-done='true'][data-claimed='false'] .medallion {
+    animation: none;
+  }
+
+  .panelArt {
+    transition: opacity 0.3s;
+  }
+}
+
+/* "Abrir todos os boosters": every sealed booster, of every edition, at once. */
+.packsAll {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 14px;
+}
+
+/* ---- the shelf's buttons and the opening results ------------------------------------------------------------- */
+
+.muted {
+  margin: 0;
+  color: #c9bfd9;
+}
+
+.primaryButton,
+.secondaryButton {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.primaryButton {
+  border: 1px solid rgba(255, 214, 140, 0.6);
+  background: linear-gradient(180deg, #f08a2c, #c4541a);
+  color: #fff;
+}
+
+.primaryButton:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ff9a3c, #d4541a);
+}
+
+.secondaryButton {
+  border: 1px solid rgba(216, 185, 120, 0.45);
+  background: rgba(216, 185, 120, 0.12);
+  color: var(--gold-light);
+}
+
+.secondaryButton:hover:not(:disabled) {
+  background: rgba(216, 185, 120, 0.24);
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.results {
+  display: grid;
+  gap: 14px;
+}
+
+.result {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.resultTitle {
+  margin: 0 0 6px;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  color: var(--gold-light);
+}
