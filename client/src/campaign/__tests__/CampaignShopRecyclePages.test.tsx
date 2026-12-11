@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -82,6 +82,12 @@ describe("CampaignRecyclePage", () => {
     const ready = await screen.findByRole("button", { name: "Recycle (10/10)" });
     fireEvent.click(ready);
     await screen.findByText(/^You received /);
+    // The fusion plays over the screen; skipping it shows the card that was made.
+    const dialog = await screen.findByRole("dialog", { name: "Recycling" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Skip" }));
+    expect(within(dialog).getByText("New card")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Continue" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     const save = useCampaignStore.getState().saves[0];
     expect(Object.values(save.inventory).reduce((a, b) => a + b, 0)).toBe(1);
     expect(save.counters.recycles).toBe(1);

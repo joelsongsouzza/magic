@@ -242,6 +242,16 @@
       "no-target": "Esta edição não tem cartas da raridade seguinte.",
       "unknown-campaign": "Campanha não encontrada.",
       "failed": "A reciclagem falhou."
+    },
+    "yields": "{{from}} viram 1 {{to}}",
+    "selected": "{{count}} de {{total}} escolhidas",
+    "clear": "Limpar",
+    "fusion": {
+      "dialog": "Reciclagem",
+      "skip": "Pular",
+      "working": "Reciclando…",
+      "result": "Carta nova",
+      "continue": "Continuar"
     }
   },
   "quick": {

@@ -242,6 +242,16 @@
       "no-target": "This edition has no cards of the next rarity.",
       "unknown-campaign": "Campaign not found.",
       "failed": "Recycling failed."
+    },
+    "yields": "{{from}} become 1 {{to}}",
+    "selected": "{{count}} of {{total}} picked",
+    "clear": "Clear",
+    "fusion": {
+      "dialog": "Recycling",
+      "skip": "Skip",
+      "working": "Recycling…",
+      "result": "New card",
+      "continue": "Continue"
     }
   },
   "quick": {
