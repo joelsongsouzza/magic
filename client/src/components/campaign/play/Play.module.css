@@ -439,3 +439,131 @@
     font-size: 28px;
   }
 }
+
+/* ---- missions ---- */
+
+.missions {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mission {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 12px 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.mission:first-child {
+  border-top: 0;
+}
+
+.missionName {
+  margin: 0;
+  font-weight: 600;
+}
+
+.missionPrize {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.missionCount {
+  color: #d7ccb4;
+  font-variant-numeric: tabular-nums;
+}
+
+.claimed {
+  color: var(--good);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.track {
+  grid-column: 1 / -1;
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.track > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #b88a2e, var(--gold-light));
+}
+
+.mission[data-done='true'] .track > span {
+  background: linear-gradient(90deg, #4e7e4e, var(--good));
+}
+
+/* ---- statistics ---- */
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.figure {
+  padding: 12px 14px;
+  border: 1px solid rgba(216, 185, 120, 0.18);
+  border-radius: 12px;
+  background: rgba(8, 6, 12, 0.55);
+}
+
+.figure dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.figure dd {
+  margin: 4px 0 0;
+  color: var(--gold-light);
+  font-family: var(--font-caps);
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(80px, 160px) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.rowName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowValue {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.smallNote {
+  margin: -8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}

@@ -158,8 +158,6 @@ function AppContent() {
             <Route path="/setup" element={<DevStrict><GameSetupPage /></DevStrict>} />
             <Route path="/jumpstart" element={<DevStrict><JumpstartPage /></DevStrict>} />
             <Route path="/campaign" element={<DevStrict><CampaignListPage /></DevStrict>} />
-            <Route path="/campaign/:id/missions" element={<DevStrict><CampaignMissionsPage /></DevStrict>} />
-            <Route path="/campaign/:id/stats" element={<DevStrict><CampaignStatsPage /></DevStrict>} />
             <Route path="/multiplayer" element={<DevStrict><MultiplayerPage /></DevStrict>} />
             <Route path="/my-decks" element={<DevStrict><MyDecksPage /></DevStrict>} />
             <Route path="/deck-builder" element={<DevStrict><DeckBuilderPage /></DevStrict>} />
@@ -174,6 +172,8 @@ function AppContent() {
           {/* The campaign's home is full-screen, like a match: its own top bar replaces the shell's rail and controls. */}
           <Route path="/campaign/:id" element={<DevStrict><CampaignDetailPage /></DevStrict>} />
           <Route path="/campaign/:id/collection" element={<DevStrict><CampaignCollectionPage /></DevStrict>} />
+          <Route path="/campaign/:id/stats" element={<DevStrict><CampaignStatsPage /></DevStrict>} />
+          <Route path="/campaign/:id/missions" element={<DevStrict><CampaignMissionsPage /></DevStrict>} />
           <Route path="/campaign/:id/training" element={<DevStrict><CampaignTrainingPage /></DevStrict>} />
           <Route path="/campaign/:id/tournament" element={<DevStrict><CampaignTournamentPage /></DevStrict>} />
           <Route path="/campaign/:id/quick" element={<DevStrict><CampaignQuickMatchPage /></DevStrict>} />
