@@ -4,11 +4,12 @@ import { useNavigate } from "react-router";
 
 import { DECK_FORMAT_RULES, DEFAULT_DECK_FORMAT } from "../../../campaign/config/campaignConfig";
 import { buildCatalog } from "../../../campaign/core/collection";
-import { deckIssues, mainSize, type CampaignDeck, type DeckFormat } from "../../../campaign/core/deck";
+import { deckIssues, mainSize, type DeckFormat } from "../../../campaign/core/deck";
 import type { CampaignSave } from "../../../campaign/core/types";
 import { useCampaignStore } from "../../../campaign/store/campaignStore";
 import { useLimitedPools } from "../../../campaign/useLimitedPools";
 import "../home/campaignFonts";
+import { coverNameOf } from "./coverName";
 import { DeckCover } from "./DeckCover";
 import styles from "./Decks.module.css";
 
@@ -34,13 +35,6 @@ export function DecksScreen({ save }: { save: CampaignSave }) {
     navigate(`/campaign/${save.id}/decks/${deck.id}`);
   }
 
-  /** The card whose art stands for the deck: the first of the main deck by name. */
-  function coverOf(deck: CampaignDeck): string | null {
-    if (!catalog) return null;
-    const names = Object.keys(deck.main).map((key) => catalog[key]?.name).filter((n): n is string => Boolean(n));
-    return names.sort((a, b) => a.localeCompare(b))[0] ?? null;
-  }
-
   return (
     <div className={styles.screen} data-testid="decks-screen">
       <div className={styles.listShell}>
@@ -55,7 +49,7 @@ export function DecksScreen({ save }: { save: CampaignSave }) {
             return (
               <li key={deck.id} className={styles.deck} data-ready={ready}>
                 <div className={styles.deckArt}>
-                  <DeckCover name={coverOf(deck)} className={styles.deckCover} />
+                  <DeckCover name={coverNameOf(deck, catalog)} className={styles.deckCover} />
                   <h2 className={styles.deckName}>{deck.name}</h2>
                 </div>
                 <div className={styles.deckInfo}>

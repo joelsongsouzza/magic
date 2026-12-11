@@ -572,5 +572,8 @@
     "description": "Teste um deck contra um deck selado sorteado. Não paga ouro e não vale para nada.",
     "worthNothing": "Sem ouro, objetivos, espólios, missões nem histórico. Sair da partida não custa nada.",
     "back": "Voltar ao treino"
+  },
+  "play": {
+    "goDecks": "Ir para os decks"
   }
 }

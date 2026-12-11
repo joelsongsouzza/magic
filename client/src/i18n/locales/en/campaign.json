@@ -572,5 +572,8 @@
     "description": "Test a deck against a drawn sealed deck. It pays no gold and counts for nothing.",
     "worthNothing": "No gold, objectives, spoils, missions or history. Leaving the game costs nothing.",
     "back": "Back to training"
+  },
+  "play": {
+    "goDecks": "Go to the decks"
   }
 }

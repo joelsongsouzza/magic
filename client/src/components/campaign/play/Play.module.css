@@ -1,0 +1,441 @@
+/* The play screens (quick match, training, tournaments): the Início's look, with decks as a hand of cards and the enemy on an aura. */
+
+.screen {
+  --gold: #d8b978;
+  --gold-light: #f2dba0;
+  --purple-light: #a98fd8;
+  --muted: #a89fba;
+  --good: #8ecb8e;
+  --font-display: 'EB Garamond', 'Newsreader Variable', Georgia, serif;
+  --font-caps: 'Cinzel', 'EB Garamond', Georgia, serif;
+  min-height: 100vh;
+  padding: 66px 0 0;
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(88, 62, 140, 0.35), transparent 60%),
+    linear-gradient(180deg, #14101e, #0b0911);
+  color: #f4ead2;
+  font-family: system-ui, sans-serif;
+}
+
+.shell {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 28px 32px 80px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--gold-light);
+}
+
+.subtitle {
+  margin: 4px 0 20px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.stack {
+  display: grid;
+  gap: 18px;
+}
+
+.panel {
+  padding: 18px 20px;
+  border: 1px solid rgba(216, 185, 120, 0.22);
+  border-radius: 16px;
+  background: linear-gradient(175deg, rgba(34, 23, 65, 0.55), rgba(16, 13, 26, 0.9) 60%);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+.panelTitle {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  color: var(--gold-light);
+}
+
+.muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.error {
+  margin: 8px 0 0;
+  color: #ff9a9a;
+  font-size: 14px;
+}
+
+.ok {
+  margin: 0;
+  color: #7fd19b;
+  font-size: 14px;
+}
+
+.label {
+  display: block;
+  margin: 14px 0 6px;
+  color: var(--purple-light);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.field {
+  width: 100%;
+  max-width: 420px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(8, 6, 12, 0.8);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+}
+
+.field:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+/* ---- buttons ---- */
+
+.primary,
+.secondary,
+.danger,
+.playButton,
+.secondaryLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 6px 20px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary,
+.playButton {
+  border: 1px solid var(--gold);
+  background: linear-gradient(180deg, #e8c272, #b88a2e);
+  color: #1a1206;
+}
+
+.playButton {
+  min-height: 48px;
+  padding: 8px 36px;
+  font-family: var(--font-caps);
+  font-size: 18px;
+  letter-spacing: 0.06em;
+  box-shadow: 0 0 24px rgba(216, 185, 120, 0.3);
+}
+
+.secondary,
+.secondaryLink {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(16, 13, 26, 0.7);
+  color: #f4ead2;
+}
+
+.danger {
+  border: 1px solid rgba(224, 144, 143, 0.5);
+  background: rgba(224, 144, 143, 0.1);
+  color: #e0908f;
+}
+
+.primary:disabled,
+.secondary:disabled,
+.playButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.primary:hover:not(:disabled),
+.playButton:hover:not(:disabled),
+.secondary:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* ---- the hand of decks ---- */
+
+.hand {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.deckTile {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background: rgba(10, 8, 16, 0.6);
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.deckTile:hover {
+  transform: translateY(-3px);
+}
+
+.deckTile[data-chosen='true'] {
+  border-color: var(--gold-light);
+  box-shadow: 0 0 0 2px rgba(242, 219, 160, 0.5), 0 0 24px rgba(216, 185, 120, 0.35);
+}
+
+.radio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.radio:focus-visible + .deckArt {
+  outline: 2px solid var(--gold);
+}
+
+.deckArt {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 96px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #2a1f47, #15101f);
+  overflow: hidden;
+}
+
+.deckArt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 30%, rgba(8, 6, 14, 0.9));
+}
+
+.deckCover {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.deckName {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 0 10px 6px;
+  overflow: hidden;
+  font-family: var(--font-caps);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 2px 8px #000;
+}
+
+.deckMeta {
+  padding: 0 4px 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.none {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.none p {
+  margin: 0;
+}
+
+/* ---- the enemy ---- */
+
+.enemy {
+  --aura-a: #6b4fb0;
+  --aura-b: #6b4fb0;
+  padding: 18px;
+  border-radius: 12px;
+  background:
+    radial-gradient(320px 120px at 20% 50%, color-mix(in srgb, var(--aura-a) 35%, transparent), transparent 70%),
+    radial-gradient(320px 120px at 80% 50%, color-mix(in srgb, var(--aura-b) 35%, transparent), transparent 70%),
+    rgba(8, 6, 12, 0.6);
+}
+
+.enemyName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+}
+
+.pips {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.pip {
+  width: 16px;
+  height: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.25);
+}
+
+/* ---- results, notices, lists ---- */
+
+.banner {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+}
+
+.banner[data-win='true'] {
+  color: #8ee0a4;
+}
+
+.banner[data-win='false'] {
+  color: #f0908f;
+}
+
+.lines {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  color: #e6dcc4;
+  font-size: 14px;
+}
+
+.lines .total {
+  color: var(--gold-light);
+  font-weight: 700;
+}
+
+.gold {
+  color: var(--gold-light);
+  font-size: 14px;
+}
+
+/* ---- tournaments ---- */
+
+.tiers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+}
+
+.tier {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  border: 1px solid rgba(216, 185, 120, 0.25);
+  border-radius: 16px;
+  background: linear-gradient(175deg, rgba(34, 23, 65, 0.6), rgba(16, 13, 26, 0.92) 60%);
+}
+
+.tier[data-available='false'] {
+  opacity: 0.65;
+}
+
+.tier h2 {
+  margin: 0;
+  font-family: var(--font-caps);
+  font-size: 20px;
+  color: var(--gold-light);
+}
+
+.tier ul {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #d7ccb4;
+  font-size: 13px;
+}
+
+.tier .state {
+  color: var(--good);
+}
+
+.tier[data-available='false'] .state {
+  color: var(--muted);
+}
+
+.tier button {
+  margin-top: auto;
+}
+
+.bracket {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.round {
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: rgba(8, 6, 12, 0.55);
+}
+
+.round h3 {
+  margin: 0 0 6px;
+  color: var(--purple-light);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.round ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.me {
+  color: var(--gold-light);
+  font-weight: 700;
+}
+
+.won {
+  color: #8ee0a4;
+}
+
+@media (max-width: 760px) {
+  .shell {
+    padding: 18px 14px 60px;
+  }
+
+  .title {
+    font-size: 28px;
+  }
+}

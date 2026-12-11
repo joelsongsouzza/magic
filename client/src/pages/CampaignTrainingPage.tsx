@@ -2,15 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 
-import { useAudioContext } from "../audio/useAudioContext";
-import { ScreenChrome } from "../components/chrome/ScreenChrome";
-import { menuButtonClass } from "../components/menu/buttonStyles";
-import { MenuPanel, MenuShell } from "../components/menu/MenuShell";
+import { CampaignPageFrame } from "../components/campaign/play/CampaignPageFrame";
+import { DeckHand } from "../components/campaign/play/DeckHand";
+import { EnemyPanel } from "../components/campaign/play/EnemyPanel";
+import playStyles from "../components/campaign/play/Play.module.css";
 import { AI_DIFFICULTIES, DEFAULT_AI_DIFFICULTY, type SelectableAiDifficulty } from "../constants/ai";
 import { saveActiveGame, useGameStore } from "../stores/gameStore";
 import { FORMAT_DEFAULTS } from "../stores/multiplayerStore";
 import { DEFAULT_DECK_FORMAT } from "../campaign/config/campaignConfig";
-import { CampaignStatusBar } from "../campaign/CampaignStatusBar";
 import { buildCatalog } from "../campaign/core/collection";
 import { deckIssues, type DeckFormat } from "../campaign/core/deck";
 import type { EnemyDeck } from "../campaign/core/enemyDeck";
@@ -18,7 +17,6 @@ import { useCampaignStore } from "../campaign/store/campaignStore";
 import { useLimitedPools } from "../campaign/useLimitedPools";
 
 const formatConfig = FORMAT_DEFAULTS.Limited;
-const selectClass = "w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white";
 
 /** Training: deck → difficulty → enemy → play. Nothing of the match is written to the campaign. */
 export function CampaignTrainingPage() {
@@ -26,9 +24,7 @@ export function CampaignTrainingPage() {
   const { t: tMenu } = useTranslation("menu");
   const { id = "" } = useParams();
   const navigate = useNavigate();
-  useAudioContext("menu");
 
-  const status = useCampaignStore((s) => s.status);
   const save = useCampaignStore((s) => s.saves.find((x) => x.id === id));
   const { pools } = useLimitedPools();
   const [deckId, setDeckId] = useState("");
@@ -38,10 +34,6 @@ export function CampaignTrainingPage() {
   const [enemyFailed, setEnemyFailed] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState(false);
-
-  useEffect(() => {
-    if (useCampaignStore.getState().status === "idle") void useCampaignStore.getState().hydrate();
-  }, []);
 
   const catalog = useMemo(() => (pools ? buildCatalog(pools) : null), [pools]);
   const playable = useMemo(
@@ -107,73 +99,28 @@ export function CampaignTrainingPage() {
     }
   }
 
-  const colorsText = (colors: readonly string[]) => colors.map((c) => t(`quick.colors.${c as "W"}`)).join(t("quick.colorJoin"));
-  const missing = status === "ready" && !save;
-
   return (
-    <div className="menu-scene relative flex min-h-screen flex-col overflow-hidden">
-      <ScreenChrome onBack={() => navigate(`/campaign/${id}`)} />
-      <div className="menu-scene__vignette" />
-      <div className="relative z-10 flex flex-1 flex-col pt-16 sm:pt-20">
-        <MenuShell eyebrow={save?.name ?? t("title")} title={t("training.title")} description={t("training.description")} layout="stacked" contentWidthClass="max-w-[760px]">
-          {missing ? (
-            <MenuPanel>
-              <p className="text-sm text-white/70">{t("detail.notFound")}</p>
-            </MenuPanel>
-          ) : (
-            <div className="flex flex-col gap-5">
-              {save && (
-                <MenuPanel>
-                  <CampaignStatusBar save={save} />
-                </MenuPanel>
-              )}
-              {canSetUp && (
-                <>
-                  <MenuPanel>
-                    <label className="mb-1 block text-sm font-semibold text-white" htmlFor="training-deck">{t("quick.deck")}</label>
-                    {playable.length === 0 ? (
-                      <p className="text-sm text-white/60">{t("quick.noDecks")}</p>
-                    ) : (
-                      <select id="training-deck" className={selectClass} value={chosenDeckId} onChange={(e) => setDeckId(e.target.value)}>
-                        {playable.map((deck) => (
-                          <option key={deck.id} value={deck.id}>{deck.name} ({t(`deck.formats.${deck.format}`)})</option>
-                        ))}
-                      </select>
-                    )}
-                    <label className="mb-1 mt-4 block text-sm font-semibold text-white" htmlFor="training-difficulty">{t("quick.difficulty")}</label>
-                    <select id="training-difficulty" className={selectClass} value={difficulty} onChange={(e) => setDifficulty(e.target.value as SelectableAiDifficulty)}>
-                      {AI_DIFFICULTIES.map(({ id: level }) => (
-                        <option key={level} value={level}>{tMenu(`aiDifficulty.levels.${level}`)}</option>
-                      ))}
-                    </select>
-                    <p className="mt-3 text-xs text-white/55">{t("training.worthNothing")}</p>
-                  </MenuPanel>
-
-                  <MenuPanel>
-                    <h2 className="text-base font-semibold text-white">{t("quick.enemy")}</h2>
-                    {drawing && <p className="mt-1 text-sm text-white/60">{t("quick.drawing")}</p>}
-                    {!drawing && enemy && (
-                      <p className="mt-1 text-sm text-white/80">
-                        {t("quick.enemyName", { colors: colorsText(enemy.colors) })} — {enemy.setCode}
-                      </p>
-                    )}
-                    {!drawing && enemyFailed && <p className="mt-1 text-sm text-red-300">{t("quick.enemyFailed")}</p>}
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <button type="button" disabled={drawing || playable.length === 0} onClick={() => void drawEnemy()} className={menuButtonClass({ tone: "slate", size: "sm", disabled: drawing || playable.length === 0 })}>
-                        {t("quick.drawAnother")}
-                      </button>
-                      <button type="button" disabled={!enemy || !chosenDeckId || starting} onClick={() => void play()} className={menuButtonClass({ tone: "emerald", size: "sm", disabled: !enemy || !chosenDeckId || starting })}>
-                        {starting ? t("quick.starting") : t("quick.play")}
-                      </button>
-                    </div>
-                    {error && <p className="mt-2 text-sm text-red-300">{t("quick.startError")}</p>}
-                  </MenuPanel>
-                </>
-              )}
-            </div>
+    <CampaignPageFrame id={id} title={t("training.title")} subtitle={t("training.description")}>
+      {(frameSave) => (
+        <>
+          {canSetUp && (
+            <>
+              <section className={playStyles.panel} aria-labelledby="training-deck-title">
+                <h2 id="training-deck-title" className={playStyles.panelTitle}>{t("quick.deck")}</h2>
+                <DeckHand saveId={frameSave.id} decks={playable} chosenId={chosenDeckId} onChoose={setDeckId} catalog={catalog} none={t("quick.noDecks")} name="training-deck" />
+                <label className={playStyles.label} htmlFor="training-difficulty">{t("quick.difficulty")}</label>
+                <select id="training-difficulty" className={playStyles.field} value={difficulty} onChange={(e) => setDifficulty(e.target.value as SelectableAiDifficulty)}>
+                  {AI_DIFFICULTIES.map(({ id: level }) => (
+                    <option key={level} value={level}>{tMenu(`aiDifficulty.levels.${level}`)}</option>
+                  ))}
+                </select>
+                <p className={playStyles.muted} style={{ marginTop: 12 }}>{t("training.worthNothing")}</p>
+              </section>
+              <EnemyPanel enemy={enemy} drawing={drawing} failed={enemyFailed} canDraw={playable.length > 0} canPlay={!!enemy && !!chosenDeckId} starting={starting} error={error} onDraw={() => void drawEnemy()} onPlay={() => void play()} />
+            </>
           )}
-        </MenuShell>
-      </div>
-    </div>
+        </>
+      )}
+    </CampaignPageFrame>
   );
 }

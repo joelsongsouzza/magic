@@ -17,6 +17,8 @@ import { localDay, useCampaignStore } from "../store/campaignStore";
 import { testPool } from "./fixtures";
 
 vi.mock("../../audio/useAudioContext", () => ({ useAudioContext: () => {} }));
+vi.mock("../../components/campaign/collection/useCardPicture", () => ({ useCardPicture: () => null }));
+vi.mock("../../components/campaign/home/useArt", () => ({ useArt: () => null }));
 vi.mock("../../components/chrome/ScreenChrome", () => ({ ScreenChrome: () => null }));
 
 afterEach(() => {
