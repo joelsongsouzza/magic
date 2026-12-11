@@ -164,7 +164,17 @@
       "limited": "Limited",
       "expanded": "Expanded Limited"
     },
-    "cardsCount": "{{count}} cards"
+    "cardsCount": "{{count}} cards",
+    "listSummary": "{{count}} decks",
+    "ready": "Ready to play",
+    "problems_one": "{{count}} problem",
+    "problems_other": "{{count}} problems",
+    "deleteConfirm": "Delete \"{{name}}\" for good?",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "editNamed": "Edit {{name}}",
+    "deleteNamed": "Delete {{name}}",
+    "newDeck": "New deck"
   },
   "status": {
     "label": "Campaign resources",

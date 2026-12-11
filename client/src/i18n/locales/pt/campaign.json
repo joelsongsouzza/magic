@@ -164,7 +164,17 @@
       "limited": "Limitado",
       "expanded": "Limitado Expandido"
     },
-    "cardsCount": "{{count}} cartas"
+    "cardsCount": "{{count}} cartas",
+    "listSummary": "{{count}} decks",
+    "ready": "Pronto para jogar",
+    "problems_one": "{{count}} problema",
+    "problems_other": "{{count}} problemas",
+    "deleteConfirm": "Apagar \"{{name}}\" para sempre?",
+    "cancel": "Cancelar",
+    "edit": "Editar",
+    "editNamed": "Editar {{name}}",
+    "deleteNamed": "Apagar {{name}}",
+    "newDeck": "Novo deck"
   },
   "status": {
     "label": "Recursos da campanha",

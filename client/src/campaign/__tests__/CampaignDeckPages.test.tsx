@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CampaignCollectionPage } from "../../pages/CampaignCollectionPage";
 import { CampaignDeckPage } from "../../pages/CampaignDeckPage";
-import { listCampaignSaves, resetCampaignDbHandle, writeCampaignSave } from "../persistence/campaignDb";
+import { listCampaignSaves, loadCampaignSave, resetCampaignDbHandle, writeCampaignSave } from "../persistence/campaignDb";
 import { resetLimitedPoolsCache } from "../persistence/limitedPools";
 import { useCampaignStore } from "../store/campaignStore";
 import { testPool } from "./fixtures";
@@ -76,18 +76,10 @@ describe("CampaignDeckPage", () => {
     expect(screen.getByText(/Main deck: 19 of 40 cards/)).toBeTruthy();
 
     // Still a draft: nothing is stored until the player saves.
-    useCampaignStore.setState({ saves: [], status: "idle" });
-    await useCampaignStore.getState().hydrate();
-    expect(useCampaignStore.getState().saves.find((s) => s.id === id)!.decks[0].main).toEqual({});
+    expect((await loadCampaignSave(id))!.decks[0].main).toEqual({});
     fireEvent.click(screen.getByRole("button", { name: "Save deck" }));
-    await waitFor(() => expect(useCampaignStore.getState().saves.find((s) => s.id === id)!.decks[0].main).toEqual({ "TST:1": 2 }));
-
-    await waitFor(async () => {
-      useCampaignStore.setState({ saves: [], status: "idle" });
-      await useCampaignStore.getState().hydrate();
-      expect(useCampaignStore.getState().saves.find((s) => s.id === id)!.decks[0].basics.Mountain).toBe(17);
-    });
-    const stored = useCampaignStore.getState().saves.find((s) => s.id === id)!;
+    await waitFor(async () => expect((await loadCampaignSave(id))!.decks[0].main).toEqual({ "TST:1": 2 }));
+    const stored = (await loadCampaignSave(id))!;
     expect(stored.decks[0].main).toEqual({ "TST:1": 2 });
     expect(stored.decks[0].basics.Mountain).toBe(17);
   });

@@ -15,6 +15,7 @@ vi.mock("../../audio/useAudioContext", () => ({ useAudioContext: () => {} }));
 vi.mock("../../components/chrome/ScreenChrome", () => ({ ScreenChrome: () => null }));
 // The land and the tiles stand on card art; the palette alone is enough here.
 vi.mock("../../components/campaign/home/useArt", () => ({ useArt: () => null }));
+vi.mock("../../components/campaign/collection/useCardPicture", () => ({ useCardPicture: () => null }));
 
 afterEach(() => {
   cleanup();
