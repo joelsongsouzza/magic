@@ -45,6 +45,38 @@ function useFitText<T extends HTMLElement>(deps: readonly unknown[]) {
   return ref;
 }
 
+/**
+ * Single-line variant of `useFitText`: shrinks the font (via `--fit`) until the
+ * text fits the available width, so a long name never wraps. Pure layout.
+ */
+function useFitLine<T extends HTMLElement>(deps: readonly unknown[]) {
+  const ref = useRef<T>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      const overflows = () => el.scrollWidth > el.clientWidth + 1;
+      el.style.setProperty("--fit", "1");
+      if (!overflows()) return;
+      let lo = MIN_TEXT_FIT;
+      let hi = 1;
+      for (let i = 0; i < FIT_STEPS; i++) {
+        const mid = (lo + hi) / 2;
+        el.style.setProperty("--fit", String(mid));
+        if (overflows()) hi = mid;
+        else lo = mid;
+      }
+      el.style.setProperty("--fit", String(lo));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return ref;
+}
+
 type FullCardArtFaceProps = ComponentProps<typeof CardFoilImage> & {
   cardName: string;
   objectId?: number | null;
@@ -81,6 +113,7 @@ function ArtCropFace({
 
   const textRef = useFitText<HTMLDivElement>([portuguese?.type_line, portuguese?.oracle_text]);
   const name = portuguese?.name ?? canonicalName;
+  const nameRef = useFitLine<HTMLSpanElement>([name, showCost, face?.mana_cost]);
   const mana = face?.mana_cost ? manaCostToShards(face.mana_cost) : [];
   const pt = !otherFace && obj ? computePTDisplay(obj) : null;
   const power = pt?.power ?? face?.power;
@@ -100,11 +133,12 @@ function ArtCropFace({
       onPointerDown={image.onPointerDown}
     >
       <div className="relative aspect-[5/7] size-full">
-        <CardFoilImage {...image} style={undefined} onPointerDown={undefined} alt={name} className="absolute inset-x-0 top-[10.5%] h-[40%] w-full object-cover" />
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.8)_0%,transparent_22%,transparent_47%,rgba(0,0,0,.9)_56%,#000_70%)]" />
+        <CardFoilImage {...image} style={undefined} onPointerDown={undefined} alt={name} className="absolute inset-x-0 top-0 h-[60%] w-full object-cover" />
+        {/* Soft top shade for the name, and a long multi-stop fade so the art melts into the black text area instead of ending in a hard edge. */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.7)_0%,transparent_14%,transparent_38%,rgba(0,0,0,.2)_44%,rgba(0,0,0,.5)_50%,rgba(0,0,0,.78)_56%,rgba(0,0,0,.94)_61%,#000_66%)]" />
         {/* The image alt is the accessible name; the overlay repeats it visually, so it is hidden from assistive tech. */}
-        <div aria-hidden className="absolute inset-x-[7%] top-[7%] flex items-start justify-between gap-0.5 font-serif text-stone-50 [text-shadow:0_1px_2px_black]">
-          <span className={`min-w-0 text-[max(7px,6.5cqi)] leading-tight font-bold ${!showCost && mana.length ? "max-w-[66%]" : ""}`} title={name}>{name}</span>
+        <div aria-hidden className="absolute inset-x-[7%] top-[3.5%] flex items-center justify-between gap-1 font-serif text-stone-50 [text-shadow:0_1px_2px_black]">
+          <span ref={nameRef} className={`min-w-0 flex-1 overflow-hidden whitespace-nowrap text-[calc(max(7px,6.5cqi)*var(--fit,1))] leading-tight font-bold ${!showCost && mana.length ? "max-w-[66%]" : ""}`} title={name}>{name}</span>
           {showCost && mana.length > 0 && (
             <span className="flex shrink-0 items-center gap-px">
               {mana.map((shard, index) => (
@@ -113,9 +147,9 @@ function ArtCropFace({
             </span>
           )}
         </div>
-        <div ref={textRef} aria-hidden className="pointer-events-none absolute inset-x-[8%] top-[51%] bottom-[14%] flex flex-col overflow-hidden font-serif text-stone-50 [text-shadow:0_1px_2px_black]">
-          {portuguese?.type_line && <div className="text-[calc(max(6px,5.5cqi)*var(--fit,1))] leading-tight font-bold">{portuguese.type_line}</div>}
-          {portuguese?.oracle_text && <div className="mt-[3%] whitespace-pre-line text-[calc(max(6px,4.6cqi)*var(--fit,1))] leading-[1.08]"><RichLabel text={portuguese.oracle_text} className="[&_img]:!size-[1.15em]" /></div>}
+        <div ref={textRef} aria-hidden className="pointer-events-none absolute inset-x-[8%] top-[57%] bottom-[13%] flex flex-col overflow-hidden font-serif text-stone-50 [text-shadow:0_1px_2px_black]">
+          {portuguese?.type_line && <div className="text-[calc(max(7px,6.6cqi)*var(--fit,1))] leading-tight font-bold">{portuguese.type_line}</div>}
+          {portuguese?.oracle_text && <div className="mt-[3%] whitespace-pre-line text-[calc(max(7px,5.8cqi)*var(--fit,1))] leading-[1.08]"><RichLabel text={portuguese.oracle_text} className="[&_img]:!size-[1.15em]" /></div>}
         </div>
         {power != null && toughness != null && (
           <div aria-hidden className={`absolute right-[7%] bottom-[3%] font-serif text-[11cqi] leading-none font-bold [text-shadow:0_1px_3px_black] ${statColor}`}>
