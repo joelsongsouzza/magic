@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ManaFontIcon } from "../../icons/ManaFontIcon";
 import type { Rarity } from "../../../campaign/core/limitedPool";
 import {
   activeFilterCount,
@@ -10,10 +11,22 @@ import {
   MANA_VALUE_BUCKETS,
   MANA_VALUE_CAP,
   SORT_KEYS,
+  type ColorChoice,
   type DeckCardFilter,
   type NumberRange,
 } from "../../../campaign/core/deckFilter";
 import styles from "./Decks.module.css";
+
+/** mana-font glyph per color button: the five mana symbols, colorless, and the multicolor gradient. */
+const COLOR_ICON: Readonly<Record<ColorChoice, string>> = {
+  W: "ms-w",
+  U: "ms-u",
+  B: "ms-b",
+  R: "ms-r",
+  G: "ms-g",
+  C: "ms-c",
+  M: "ms-multicolor",
+};
 
 const RARITIES: readonly Rarity[] = ["common", "uncommon", "rare", "mythic", "special", "bonus"];
 
@@ -103,7 +116,23 @@ export function DeckCardFilters({
           <div className={styles.filterGroup}>
             <span className={styles.filterLabel}>{t("deck.filter.colors")}</span>
             <span className={styles.chipRow}>
-              {COLOR_CHOICES.map((color) => chip(t(`deck.filter.color.${color}`), filter.colors.includes(color), () => set({ colors: toggle(filter.colors, color) }), color, !hasCardData))}
+              {COLOR_CHOICES.map((color) => {
+                const name = t(`deck.filter.color.${color}`);
+                return (
+                  <button
+                    key={color}
+                    type="button"
+                    className={styles.colorChip}
+                    aria-pressed={filter.colors.includes(color)}
+                    aria-label={name}
+                    title={name}
+                    disabled={!hasCardData}
+                    onClick={() => set({ colors: toggle(filter.colors, color) })}
+                  >
+                    <ManaFontIcon iconClass={`${COLOR_ICON[color]} ms-cost ms-shadow`} fallbackText={color} />
+                  </button>
+                );
+              })}
               {chip(t("deck.filter.colorExact"), filter.colorMatch === "exact", () => set({ colorMatch: filter.colorMatch === "exact" ? "any" : "exact" }), "exact", !hasCardData)}
             </span>
           </div>
