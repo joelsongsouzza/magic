@@ -99,6 +99,8 @@ mkdir -p "$(dirname "$OUTPUT")"
 #                        Older faces without orientation fall back to a split
 #                        layout whose keywords lack Aftermath.
 #   - name, mana_cost, cmc, type_line, colors, color_identity, keywords
+#   - power, toughness (front face) — used by the campaign deck
+#                        builder's filters and sorting.
 #
 # Token entries are included separately with a "token:" prefix key to avoid
 # name collisions (e.g., a card named "Saproling" vs a Saproling token).
@@ -152,7 +154,9 @@ jq -c --argjson exclude "$NON_PLAYABLE" "$SCRYFALL_JQ_PRELUDE"'
       type_line: ($card.type_line // $card.card_faces[0].type_line // ""),
       colors: ($card.colors // $card.card_faces[0].colors // []),
       color_identity: ($card.color_identity // $card.card_faces[0].color_identity // []),
-      keywords: $keywords
+      keywords: $keywords,
+      power: ($card.power // $card.card_faces[0].power // null),
+      toughness: ($card.toughness // $card.card_faces[0].toughness // null)
     } as $entry |
     (
       ([$oracle_id | ascii_downcase]) +

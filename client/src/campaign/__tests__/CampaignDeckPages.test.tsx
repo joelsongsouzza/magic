@@ -18,6 +18,7 @@ vi.mock("../../components/campaign/collection/useCardPicture", () => ({ useCardP
 vi.mock("../../components/campaign/home/useArt", () => ({ useArt: () => null }));
 vi.mock("../persistence/cardFacts", () => ({
   loadCardFacts: async () => (name: string) => ({ manaCost: name === "C1" ? "{R}" : "{G}", isLand: false }),
+  loadFilterFacts: async () => null,
 }));
 
 afterEach(() => {

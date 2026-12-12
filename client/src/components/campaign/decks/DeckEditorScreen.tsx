@@ -23,11 +23,13 @@ import {
   type DeckIssue,
   type DeckZone,
 } from "../../../campaign/core/deck";
+import { EMPTY_DECK_FILTER, filterDeckCards, type CardFactsOf, type DeckCardFilter } from "../../../campaign/core/deckFilter";
 import type { CampaignSave } from "../../../campaign/core/types";
-import { loadCardFacts, type CardFactsLookup } from "../../../campaign/persistence/cardFacts";
+import { loadCardFacts, loadFilterFacts, type CardFactsLookup } from "../../../campaign/persistence/cardFacts";
 import { useCampaignStore } from "../../../campaign/store/campaignStore";
 import type { LimitedSetPool } from "../../../campaign/core/limitedPool";
 import "../home/campaignFonts";
+import { DeckCardFilters } from "./DeckCardFilters";
 import { DeckCover } from "./DeckCover";
 import styles from "./Decks.module.css";
 
@@ -38,7 +40,8 @@ import styles from "./Decks.module.css";
  */
 export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; stored: CampaignDeck; pools: Readonly<Record<string, LimitedSetPool>> }) {
   const { t } = useTranslation("campaign");
-  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<DeckCardFilter>(EMPTY_DECK_FILTER);
+  const [filterFacts, setFilterFacts] = useState<CardFactsOf | null | undefined>(undefined);
   const [notice, setNotice] = useState<string | null>(null);
   const [facts, setFacts] = useState<CardFactsLookup | null | undefined>(undefined);
   const [draft, setDraftState] = useState<CampaignDeck>(stored);
@@ -57,6 +60,10 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
       // A function stored in state must be wrapped, or React would call it as an updater.
       (lookup) => !cancelled && setFacts(() => lookup),
       () => !cancelled && setFacts(null),
+    );
+    void loadFilterFacts().then(
+      (lookup) => !cancelled && setFilterFacts(() => lookup),
+      () => !cancelled && setFilterFacts(null),
     );
     return () => {
       cancelled = true;
@@ -96,8 +103,10 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
     setNotice(ok ? null : t("deck.saveError"));
   };
 
-  const needle = search.trim().toLowerCase();
-  const visible = owned.filter((c) => c.name.toLowerCase().includes(needle));
+  const visible = useMemo(
+    () => filterDeckCards(owned, filter, filterFacts ?? null, (c) => ownedCopies(save.inventory, c.key) - (deck.main[c.key] ?? 0) - (deck.side[c.key] ?? 0)),
+    [owned, filter, filterFacts, save.inventory, deck.main, deck.side],
+  );
   const nameOf = (key: string) => catalog[key]?.name ?? key;
   const sortedKeys = (zone: Readonly<Record<string, number>>) => Object.keys(zone).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
   const target = DECK_FORMAT_RULES[deck.format].deckSize;
@@ -139,14 +148,7 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
         <div className={styles.editor}>
           <section className={styles.cardsPanel}>
             <h2 className={styles.panelTitle}>{t("deck.yourCards")}</h2>
-            <input
-              className={styles.field}
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t("collection.searchPlaceholder")}
-              aria-label={t("collection.search")}
-            />
+            <DeckCardFilters filter={filter} onChange={setFilter} hasCardData={!!filterFacts} shown={visible.length} total={owned.length} />
             {visible.length === 0 ? (
               <p className={styles.note}>{t("deck.noCards")}</p>
             ) : (

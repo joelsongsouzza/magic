@@ -174,7 +174,58 @@
     "edit": "Edit",
     "editNamed": "Edit {{name}}",
     "deleteNamed": "Delete {{name}}",
-    "newDeck": "New deck"
+    "newDeck": "New deck",
+    "filter": {
+      "toggle_one": "Filters ({{count}} active)",
+      "toggle_other": "Filters ({{count}} active)",
+      "noCardData": "Card data is not available, so only name, rarity and availability filters work.",
+      "colors": "Color",
+      "colorExact": "Exactly these",
+      "color": {
+        "W": "White",
+        "U": "Blue",
+        "B": "Black",
+        "R": "Red",
+        "G": "Green",
+        "C": "Colorless",
+        "M": "Multicolor"
+      },
+      "types": "Type",
+      "type": {
+        "creature": "Creature",
+        "instant": "Instant",
+        "sorcery": "Sorcery",
+        "enchantment": "Enchantment",
+        "artifact": "Artifact",
+        "land": "Land",
+        "planeswalker": "Planeswalker",
+        "battle": "Battle"
+      },
+      "manaValue": "Mana value",
+      "power": "Power",
+      "toughness": "Toughness",
+      "min": "Min",
+      "max": "Max",
+      "rangeMin": "{{name}}, minimum",
+      "rangeMax": "{{name}}, maximum",
+      "phrase": "Subtype or keyword",
+      "phrasePlaceholder": "e.g. Elf, flying",
+      "sortBy": "Sort by",
+      "order": "Order",
+      "asc": "Ascending",
+      "desc": "Descending",
+      "sort": {
+        "name": "Name",
+        "manaValue": "Mana value",
+        "power": "Power",
+        "toughness": "Toughness",
+        "rarity": "Rarity",
+        "color": "Color"
+      },
+      "availableOnly": "Only cards with free copies",
+      "results": "Showing {{shown}} of {{total}} cards",
+      "clear": "Clear filters"
+    }
   },
   "status": {
     "label": "Campaign resources",

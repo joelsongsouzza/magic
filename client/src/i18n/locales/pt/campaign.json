@@ -174,7 +174,58 @@
     "edit": "Editar",
     "editNamed": "Editar {{name}}",
     "deleteNamed": "Apagar {{name}}",
-    "newDeck": "Novo deck"
+    "newDeck": "Novo deck",
+    "filter": {
+      "toggle_one": "Filtros ({{count}} ativo)",
+      "toggle_other": "Filtros ({{count}} ativos)",
+      "noCardData": "Os dados das cartas não estão disponíveis, então só funcionam os filtros de nome, raridade e disponibilidade.",
+      "colors": "Cor",
+      "colorExact": "Exatamente estas",
+      "color": {
+        "W": "Branco",
+        "U": "Azul",
+        "B": "Preto",
+        "R": "Vermelho",
+        "G": "Verde",
+        "C": "Incolor",
+        "M": "Multicolor"
+      },
+      "types": "Tipo",
+      "type": {
+        "creature": "Criatura",
+        "instant": "Mágica instantânea",
+        "sorcery": "Feitiço",
+        "enchantment": "Encantamento",
+        "artifact": "Artefato",
+        "land": "Terreno",
+        "planeswalker": "Planeswalker",
+        "battle": "Batalha"
+      },
+      "manaValue": "Custo de mana",
+      "power": "Poder",
+      "toughness": "Resistência",
+      "min": "Mín",
+      "max": "Máx",
+      "rangeMin": "{{name}}, mínimo",
+      "rangeMax": "{{name}}, máximo",
+      "phrase": "Subtipo ou palavra-chave",
+      "phrasePlaceholder": "ex.: Elfo, flying",
+      "sortBy": "Ordenar por",
+      "order": "Ordem",
+      "asc": "Crescente",
+      "desc": "Decrescente",
+      "sort": {
+        "name": "Nome",
+        "manaValue": "Custo de mana",
+        "power": "Poder",
+        "toughness": "Resistência",
+        "rarity": "Raridade",
+        "color": "Cor"
+      },
+      "availableOnly": "Só cartas com cópias livres",
+      "results": "Mostrando {{shown}} de {{total}} cartas",
+      "clear": "Limpar filtros"
+    }
   },
   "status": {
     "label": "Recursos da campanha",
