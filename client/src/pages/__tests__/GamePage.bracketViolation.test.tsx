@@ -86,6 +86,7 @@ const { mockMultiplayerState, mockUseMultiplayerStore } = vi.hoisted(() => {
     playerAvatars: new Map<string, string>(),
     connectionStatus: "disconnected",
     isSpectator: false,
+    spectators: [] as string[],
     // Keyed Map, matching the real store — ConnectionToast reads `.size`.
     toasts: new Map<string, { message: string; expiresAt: number; showCountdown: boolean }>(),
     hostGameCode: null,
@@ -195,9 +196,10 @@ vi.mock("../../stores/gameStore", async () => {
       vi.fn((selector: (s: Record<string, unknown>) => unknown) => selector(snapshot())),
       // The real `useKeyboardShortcuts` listener reads the store imperatively.
       {
-        getState: snapshot,
+        getState: () => ({ ...snapshot(), gameSessionGeneration: 0 }),
         setState: mockSetGameState,
         // Snapshot-only fixture: no store publications, but subscriptions can be released.
+        // The shared priority clock observes store transitions.
         subscribe: vi.fn(() => vi.fn()),
       },
     ),
@@ -294,6 +296,14 @@ vi.mock("../../components/board/GameBoard", () => ({
       />
     );
   },
+}));
+
+// The slim bar mounts the local HUD under GamePage itself (it used to ride
+// inside the board, which is mocked above). The HUD has its own tests; this
+// file is about the page's modals and wiring, so it gets a marker, not the
+// store-heavy plate.
+vi.mock("../../components/hud/PlayerHud", () => ({
+  PlayerHud: () => <div data-testid="player-hud-stub" />,
 }));
 
 vi.mock("../../components/hand/PlayerHand", () => ({
@@ -573,6 +583,19 @@ describe("GamePage — cEDH bracket-violation blocking modal", () => {
     });
 
     expect(screen.queryByText("Connection lost")).toBeNull();
+  });
+
+  it("gates board input, tap-through included, only while reconnecting", () => {
+    renderGamePage();
+    const grid = () => document.querySelector<HTMLElement>("[data-board-grid]")!;
+    expect(grid().className).not.toContain("pointer-events-none");
+
+    act(() => capturedOnWsEvent?.({ type: "reconnecting", attempt: 1, maxAttempts: 3 }));
+    // handTaps.spec.ts proves what these two classes block in a real browser.
+    expect(grid().className).toContain("pointer-events-none [--tap-through-events:none]");
+
+    act(() => capturedOnWsEvent?.({ type: "reconnected", inGame: true }));
+    expect(grid().className).not.toContain("tap-through-events");
   });
 
   it("passes Two-Headed Giant to GameProvider for a direct local URL", () => {
@@ -1489,6 +1512,55 @@ class FakeWebSocketAdapter extends WebSocketAdapter {
     super("ws://test/ws", "host", { main_deck: [], sideboard: [] });
   }
 }
+
+describe("GamePage — priority mode chips", () => {
+  it("keeps inline mode buttons and the separate Manual toggle out of the normal desktop action rail", () => {
+    renderGamePage("/game/test-game-123?mode=ai");
+    const column = screen.getByTestId("action-column");
+    expect(column.querySelector('button[aria-pressed]')).toBeNull();
+    expect(column.querySelector('[data-testid="bar-mode-chip"]')).toBeNull();
+  });
+
+  it("puts the two chips above the pass button in a short desktop window", () => {
+    const height = window.innerHeight;
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 450 });
+    try {
+      renderGamePage("/game/test-game-123?mode=ai");
+      const chip = screen.getByTestId("bar-mode-chip");
+      expect(screen.getByTestId("action-column")).toContainElement(chip);
+      expect(screen.getByRole("button", { name: "Manual" })).toBeInTheDocument();
+    } finally {
+      cleanup();
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: height });
+    }
+  });
+
+  it("withholds it from a spectator, who has no priority to pass", () => {
+    mockMultiplayerState.isSpectator = true;
+    try {
+      renderGamePage("/game/test-game-123?mode=spectate");
+
+      // Reach guard: the page itself rendered (the spectator branch of the
+      // action rail), so the missing control is the gate, not an empty page.
+      expect(capturedGameMenuProps).toBeDefined();
+      expect(screen.queryByTestId("bar-mode-chip")).toBeNull();
+      expect(screen.queryByTestId("bar-manual")).toBeNull();
+
+      // The F shortcut is the control's other way in: a spectator pressing it
+      // must not replace the mode saved for the next game they join.
+      act(() => usePreferencesStore.setState({ priorityPassingMode: "AutoPass" }));
+      const stored = localStorage.getItem("phase-preferences");
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "f" }));
+      });
+      expect(usePreferencesStore.getState().priorityPassingMode).toBe("AutoPass");
+      expect(localStorage.getItem("phase-preferences")).toBe(stored);
+    } finally {
+      act(() => usePreferencesStore.setState({ priorityPassingMode: "Standard" }));
+      mockMultiplayerState.isSpectator = false;
+    }
+  });
+});
 
 describe("GamePage — takeback is a transport capability", () => {
   it("offers takeback for a WebSocketAdapter in desktop-solo mode", () => {
