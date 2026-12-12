@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import type { CollectionRow } from "../../../campaign/core/collection";
@@ -59,7 +60,7 @@ export function CollectionCard({
         <span className={styles[`rarity_${row.rarity}`]}>{t(`rarity.${row.rarity}`)}</span>
         {have === 0 ? ` · ${t("collection.missing")}` : ""}
       </div>
-      {zoomed && (
+      {zoomed && createPortal(
         <div className={styles.zoom} role="dialog" aria-modal="true" aria-label={row.name} onClick={() => setZoomed(false)}>
           <div className={styles.zoomBody} onClick={(event) => event.stopPropagation()}>
             <div className={styles.zoomPicture}>{picture}</div>
@@ -80,7 +81,8 @@ export function CollectionCard({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </li>
   );

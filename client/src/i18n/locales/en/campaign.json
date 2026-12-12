@@ -99,7 +99,41 @@
     "missing": "missing",
     "wildcardCost": "Costs one {{rarity}} Wildcard. You have {{have}}.",
     "close": "Close",
-    "more": "Show {{count}} more cards"
+    "more": "Show {{count}} more cards",
+    "colors": "Color",
+    "color": {
+      "W": "White",
+      "U": "Blue",
+      "B": "Black",
+      "R": "Red",
+      "G": "Green",
+      "C": "Colorless"
+    },
+    "manaValue": "Mana value",
+    "manaValueOption": "Mana value {{value}}",
+    "type": "Type",
+    "allTypes": "All types",
+    "types": {
+      "Creature": "Creature",
+      "Instant": "Instant",
+      "Sorcery": "Sorcery",
+      "Enchantment": "Enchantment",
+      "Artifact": "Artifact",
+      "Land": "Land",
+      "Planeswalker": "Planeswalker",
+      "Battle": "Battle"
+    },
+    "sort": "Sort by",
+    "sorts": {
+      "number": "Card number",
+      "name": "Name",
+      "manaValue": "Mana value",
+      "power": "Power",
+      "toughness": "Toughness"
+    },
+    "ascending": "Ascending",
+    "descending": "Descending",
+    "clearFilters": "Clear filters"
   },
   "deck": {
     "heading": "Decks",
