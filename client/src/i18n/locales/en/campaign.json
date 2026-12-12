@@ -220,7 +220,16 @@
       "failed": "The purchase failed."
     },
     "buy": "Buy",
-    "notEnough": "Not enough gold"
+    "notEnough": "Not enough gold",
+    "editions": {
+      "title": "Editions",
+      "search": "Search an edition by name or code",
+      "none": "No edition found.",
+      "previous": "Previous editions",
+      "next": "Next editions"
+    },
+    "zoom": "Zoom {{name}}",
+    "closeZoom": "Close"
   },
   "recycle": {
     "open": "Recycle",

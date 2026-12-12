@@ -220,7 +220,16 @@
       "failed": "A compra falhou."
     },
     "buy": "Comprar",
-    "notEnough": "Ouro insuficiente"
+    "notEnough": "Ouro insuficiente",
+    "editions": {
+      "title": "Edições",
+      "search": "Procure uma edição pelo nome ou sigla",
+      "none": "Nenhuma edição encontrada.",
+      "previous": "Edições anteriores",
+      "next": "Próximas edições"
+    },
+    "zoom": "Ampliar {{name}}",
+    "closeZoom": "Fechar"
   },
   "recycle": {
     "open": "Reciclar",
