@@ -71,6 +71,26 @@ describe("generateBooster", () => {
     expect(value.slice(0, 7).map((c) => c.key)).not.toContain(topUp.key);
   });
 
+  it("never puts a basic land in a booster, topping the slot up with a spell", () => {
+    const pool = testPool();
+    const land = (name: string) => ({ name, set_code: "TST", collector_number: name, rarity: "common" as const, weight: 1 });
+    // Like real sets: a land slot (regular and foil) next to the spell slots.
+    pool.sheets.land = { cards: [land("Plains"), land("Island")], total_weight: 2, foil: false };
+    pool.sheets.foilLand = { cards: [land("Island")], total_weight: 1, foil: true };
+    const extraCommons = ["C7", "C8", "C9", "C10"].map((name) => ({ ...land(name), name }));
+    pool.sheets.common.cards.push(land("Plains"), ...extraCommons);
+    pool.sheets.common.total_weight += 1 + extraCommons.length;
+    pool.pack_variants[0].contents.push(
+      { slot: "land", count: 1, choices: [{ sheet: "land", weight: 1 }] },
+      { slot: "foilLand", count: 1, choices: [{ sheet: "foilLand", weight: 1 }] },
+    );
+    for (let seed = 1; seed <= 300; seed += 1) {
+      const { value } = generateBooster(createRng(seed), pool);
+      expect(value).toHaveLength(10);
+      expect(value.map((c) => c.name).filter((n) => n === "Plains" || n === "Island")).toEqual([]);
+    }
+  });
+
   it("emits every card of a fixed sheet and allows duplicates when flagged", () => {
     const fixed = testPool();
     fixed.sheets.rare.fixed = true;

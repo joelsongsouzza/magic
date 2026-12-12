@@ -1,3 +1,4 @@
+import { BASIC_LAND_NAMES } from "../config/campaignConfig";
 import { cardKey, foilKey } from "./cardKey";
 import type {
   LimitedSetPool,
@@ -91,6 +92,21 @@ function selectSheetCards(
   return weightedSelectDistinct(state, sheet, count);
 }
 
+/**
+ * Names that never come out of a campaign booster: the edition's own basic
+ * lands plus the five standard ones. Lands are handed out separately.
+ */
+function basicLandNames(pool: LimitedSetPool): ReadonlySet<string> {
+  return new Set([...pool.basic_lands, ...BASIC_LAND_NAMES].map((name) => name.toLowerCase()));
+}
+
+/** The sheet without basic lands, weights re-totalled; the same object when it has none. */
+function withoutBasics(sheet: SheetDefinition, basics: ReadonlySet<string>): SheetDefinition {
+  const cards = sheet.cards.filter((card) => !basics.has(card.name.toLowerCase()));
+  if (cards.length === sheet.cards.length) return sheet;
+  return { ...sheet, cards, total_weight: cards.reduce((sum, card) => sum + card.weight, 0) };
+}
+
 function resolveSheetName(
   state: RngState,
   choices: readonly WeightedSheetChoice[],
@@ -102,12 +118,18 @@ function resolveSheetName(
 }
 
 /** Largest non-foil, non-empty sheet of a variant; the last of equal size wins. */
-function backfillSheet(pool: LimitedSetPool, variant: PackVariant): SheetDefinition | null {
+function backfillSheet(
+  pool: LimitedSetPool,
+  variant: PackVariant,
+  basics: ReadonlySet<string>,
+): SheetDefinition | null {
   let best: SheetDefinition | null = null;
   for (const slot of variant.contents) {
     for (const choice of slot.choices) {
-      const sheet = pool.sheets[choice.sheet];
-      if (!sheet || sheet.foil || sheet.cards.length === 0) continue;
+      const raw = pool.sheets[choice.sheet];
+      if (!raw || raw.foil) continue;
+      const sheet = withoutBasics(raw, basics);
+      if (sheet.cards.length === 0) continue;
       if (best === null || sheet.cards.length >= best.cards.length) best = sheet;
     }
   }
@@ -129,7 +151,7 @@ function toBoosterCard(card: SheetCard, sheet: SheetDefinition): BoosterCard {
 /**
  * Opens one booster of `pool`, following the same collation as the draft
  * engine (`PackGenerator::generate_pack`): weighted pack variant, weighted
- * sheet per slot, then a top-up from the largest regular sheet when a slot's
+ * sheet per slot (basic lands removed), then a top-up from the largest regular sheet when a slot's
  * sheet resolved short, so every booster has its declared size.
  */
 export function generateBooster(state: RngState, pool: LimitedSetPool): RngResult<BoosterCard[]> {
@@ -145,19 +167,24 @@ export function generateBooster(state: RngState, pool: LimitedSetPool): RngResul
   const variant = pool.pack_variants[variantDraw.value];
   const target = variant.contents.reduce((sum, slot) => sum + slot.count, 0);
 
+  // Boosters hold spells only: a slot that resolves to a basic land sheet comes
+  // up short and is topped up with a spell below.
+  const basics = basicLandNames(pool);
   const picks: Array<{ card: SheetCard; sheet: SheetDefinition }> = [];
   for (const slot of variant.contents) {
     const named = resolveSheetName(current, slot.choices);
     current = named.state;
-    const sheet = pool.sheets[named.value];
-    if (!sheet) continue;
+    const raw = pool.sheets[named.value];
+    if (!raw) continue;
+    const sheet = withoutBasics(raw, basics);
+    if (sheet.cards.length === 0) continue;
     const drawn = selectSheetCards(current, sheet, slot.count);
     current = drawn.state;
     for (const index of drawn.value) picks.push({ card: sheet.cards[index], sheet });
   }
 
   if (picks.length < target) {
-    const sheet = backfillSheet(pool, variant);
+    const sheet = backfillSheet(pool, variant, basics);
     if (sheet) {
       const used = new Set(picks.map(({ card }) => cardKey(card.set_code, card.collector_number)));
       const extra = weightedSelectDistinct(current, sheet, target - picks.length, used);

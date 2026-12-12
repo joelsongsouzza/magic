@@ -99,7 +99,41 @@
     "missing": "faltando",
     "wildcardCost": "Custa 1 Coringa {{rarity}}. Você tem {{have}}.",
     "close": "Fechar",
-    "more": "Mostrar mais {{count}} cartas"
+    "more": "Mostrar mais {{count}} cartas",
+    "colors": "Cor",
+    "color": {
+      "W": "Branco",
+      "U": "Azul",
+      "B": "Preto",
+      "R": "Vermelho",
+      "G": "Verde",
+      "C": "Incolor"
+    },
+    "manaValue": "Custo de mana",
+    "manaValueOption": "Custo de mana {{value}}",
+    "type": "Tipo",
+    "allTypes": "Todos os tipos",
+    "types": {
+      "Creature": "Criatura",
+      "Instant": "Mágica instantânea",
+      "Sorcery": "Feitiço",
+      "Enchantment": "Encantamento",
+      "Artifact": "Artefato",
+      "Land": "Terreno",
+      "Planeswalker": "Planeswalker",
+      "Battle": "Batalha"
+    },
+    "sort": "Ordenar por",
+    "sorts": {
+      "number": "Número da carta",
+      "name": "Nome",
+      "manaValue": "Custo de mana",
+      "power": "Poder",
+      "toughness": "Resistência"
+    },
+    "ascending": "Ordem crescente",
+    "descending": "Ordem decrescente",
+    "clearFilters": "Limpar filtros"
   },
   "deck": {
     "heading": "Decks",
@@ -117,6 +151,13 @@
     "noCards": "Nenhuma carta sua combina com a busca. Abra boosters para ganhar mais.",
     "addMain": "Principal",
     "addSide": "Side",
+    "zoomCard": "Ver {{name}} em tamanho grande",
+    "addCopy": "Adicionar uma {{name}}",
+    "removeCopy": "Tirar uma {{name}}",
+    "targetLabel": "As cartas vão para",
+    "targetSwitch": "Alternar entre deck principal e sideboard",
+    "inMain": "No principal: {{count}}",
+    "inSide": "No side: {{count}}",
     "main": "Deck principal",
     "side": "Sideboard",
     "zoneEmpty": "Vazio.",
@@ -193,6 +234,8 @@
     "openOne": "Abrir 1",
     "openAll": "Abrir todos",
     "godPack": "Pacote Divino!",
+    "zoom": "Ampliar {{name}}",
+    "closeZoom": "Fechar",
     "wildcardFound": "Você achou uma Wildcard {{rarity}}.",
     "editionComplete": "Edição {{edition}} completa! Prêmio recebido.",
     "new": "Nova!"
