@@ -362,6 +362,7 @@
 
 .panelHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -505,9 +506,16 @@
   position: sticky;
   top: 160px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+  min-width: 0;
   max-height: calc(100vh - 180px);
+  overflow-x: hidden;
   overflow-y: auto;
+}
+
+.deckColumn > * {
+  min-width: 0;
 }
 
 .zoneList,
@@ -551,18 +559,22 @@
 }
 
 .zoneList button {
+  flex: none;
+  white-space: nowrap;
   min-height: 28px;
   padding: 2px 8px;
   font-size: 12px;
 }
 
 .basics li {
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
 .stepper {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 8px;
