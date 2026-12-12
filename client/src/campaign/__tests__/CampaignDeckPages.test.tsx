@@ -61,11 +61,11 @@ describe("CampaignDeckPage", () => {
       </MemoryRouter>,
     );
     await screen.findByText(/Main deck: 0 of 40 cards/);
-    const row = (await screen.findByText("C1")).closest("li")!;
-    fireEvent.click(within(row).getByRole("button", { name: "Main" }));
-    fireEvent.click(within(row).getByRole("button", { name: "Main" }));
+    const row = (await screen.findByRole("button", { name: "View C1 larger" })).closest("li")!;
+    fireEvent.click(within(row).getByRole("button", { name: "Add one C1" }));
+    fireEvent.click(within(row).getByRole("button", { name: "Add one C1" }));
     await screen.findByText(/Main deck: 2 of 40 cards/);
-    fireEvent.click(within(row).getByRole("button", { name: "Main" }));
+    fireEvent.click(within(row).getByRole("button", { name: "Add one C1" }));
     await screen.findByText("You have no more free copies of that card.");
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Suggest lands" })).toBeEnabled());
@@ -83,6 +83,38 @@ describe("CampaignDeckPage", () => {
     const stored = (await loadCampaignSave(id))!;
     expect(stored.decks[0].main).toEqual({ "TST:1": 2 });
     expect(stored.decks[0].basics.Mountain).toBe(17);
+  });
+
+  it("switches the arrows between main deck and sideboard, and zooms a card", async () => {
+    const { id, deckId } = await setup();
+    render(
+      <MemoryRouter initialEntries={[`/campaign/${id}/decks/${deckId}`]}>
+        <Routes>
+          <Route path="/campaign/:id/decks/:deckId" element={<CampaignDeckPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await screen.findByText(/Main deck: 0 of 40 cards/);
+    const row = (await screen.findByRole("button", { name: "View C1 larger" })).closest("li")!;
+    const toggle = screen.getByTestId("deck-target-toggle");
+    expect(toggle.textContent).toBe("Main");
+    fireEvent.click(within(row).getByRole("button", { name: "Add one C1" }));
+    await within(row).findByText("In main: 1");
+
+    fireEvent.click(toggle);
+    expect(toggle.textContent).toBe("Side");
+    expect(within(row).getByText("In side: 0")).toBeTruthy();
+    fireEvent.click(within(row).getByRole("button", { name: "Add one C1" }));
+    await within(row).findByText("In side: 1");
+    await screen.findByText(/Sideboard: 1\/15/);
+    expect(screen.getByText(/Main deck: 1 of 40 cards/)).toBeTruthy();
+    fireEvent.click(within(row).getByRole("button", { name: "Remove one C1" }));
+    await within(row).findByText("In side: 0");
+
+    fireEvent.click(within(row).getByRole("button", { name: "View C1 larger" }));
+    const dialog = screen.getByRole("dialog", { name: "C1" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("shows a not-found message for an unknown deck", async () => {

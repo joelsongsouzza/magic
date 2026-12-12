@@ -13,6 +13,7 @@ import { useLimitedPools } from "../../../campaign/useLimitedPools";
 import { downloadBlob } from "../../../services/fileDownload";
 import { HOME_LOOKS } from "./homeLook";
 import { MissionStrip } from "./MissionStrip";
+import { OpenedCard } from "./OpenedCard";
 import { PlayMenu } from "./PlayMenu";
 import { PackPicture } from "./RewardArt";
 import { SceneBackdrop } from "./SceneBackdrop";
@@ -404,16 +405,9 @@ export function CampaignHome({ save }: { save: CampaignSave }) {
                       {t("shelf.editionComplete", { edition: code })}
                     </p>
                   ))}
-                  <ul className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
+                  <ul className={styles.openedGrid}>
                     {booster.cards.map((card, i) => (
-                      <li key={`${card.key}-${i}`} className="flex items-baseline justify-between gap-2">
-                        <span className="truncate text-white">
-                          {card.name}
-                          {card.foil && <span className="ml-1 text-xs text-cyan-300">({t("detail.boosters.foil")})</span>}
-                          {booster.fresh.has(card.key) && <span className="ml-1 text-xs font-semibold text-emerald-300">{t("shelf.new")}</span>}
-                        </span>
-                        <span className={`shrink-0 text-xs ${RARITY_TEXT[card.rarity]}`}>{t(`rarity.${card.rarity}`)}</span>
-                      </li>
+                      <OpenedCard key={`${card.key}-${i}`} card={card} fresh={booster.fresh.has(card.key)} rarityClass={RARITY_TEXT[card.rarity]} />
                     ))}
                   </ul>
                 </div>

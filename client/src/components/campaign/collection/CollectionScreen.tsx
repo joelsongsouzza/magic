@@ -1,14 +1,23 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
-import { collectionRows, type CollectionFilter } from "../../../campaign/core/collection";
+import {
+  COLOR_FILTERS,
+  DEFAULT_COLLECTION_FILTER,
+  MANA_VALUE_FILTERS,
+  TYPE_FILTERS,
+  collectionRows,
+  type CollectionFilter,
+  type SortKey,
+} from "../../../campaign/core/collection";
 import { editionCompletion, eligibleCards } from "../../../campaign/core/eligibility";
 import type { Rarity } from "../../../campaign/core/limitedPool";
 import type { CampaignSave } from "../../../campaign/core/types";
 import { boosterEditions } from "../../../campaign/persistence/limitedPools";
 import { useCampaignStore } from "../../../campaign/store/campaignStore";
 import { useLimitedPools } from "../../../campaign/useLimitedPools";
+import { cardFactsSync, loadScryfallData } from "../../../services/scryfall";
 import { WildcardIcon } from "../home/WildcardIcon";
 import "../home/campaignFonts";
 import { CollectionCard } from "./CollectionCard";
@@ -18,6 +27,7 @@ const RARITIES: readonly Rarity[] = ["common", "uncommon", "rare", "mythic", "sp
 const WALLET = ["common", "uncommon", "rare", "mythic"] as const;
 /** Cards drawn at a time: the pictures load as they appear, so a big edition never loads all at once. */
 const PAGE = 60;
+const SORTS: readonly SortKey[] = ["number", "name", "manaValue", "power", "toughness"];
 
 /**
  * The Coleção in the Arena's layout: a column on the left with the title, the tabs and the editions (each with its progress), and the cards
@@ -28,7 +38,16 @@ export function CollectionScreen({ save }: { save: CampaignSave }) {
   const { pools, failed } = useLimitedPools();
   const [edition, setEdition] = useState("");
   const [editionSearch, setEditionSearch] = useState("");
-  const [filter, setFilter] = useState<CollectionFilter>({ ownership: "all", rarity: "all", text: "" });
+  const [filter, setFilter] = useState<CollectionFilter>(DEFAULT_COLLECTION_FILTER);
+  // The color/type/mana/power facts come from the card data, which loads once; rows are recomputed when it lands.
+  const [factsReady, setFactsReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void loadScryfallData().then((data) => live && setFactsReady(data !== null));
+    return () => {
+      live = false;
+    };
+  }, []);
   const [shown, setShown] = useState(PAGE);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
 
@@ -50,13 +69,20 @@ export function CollectionScreen({ save }: { save: CampaignSave }) {
     }
     return out;
   }, [pools, editions, save.inventory]);
-  const rows = useMemo(() => (pool ? collectionRows(pool, save.inventory, filter) : []), [pool, save.inventory, filter]);
+  const rows = useMemo(
+    () => (pool ? collectionRows(pool, save.inventory, filter, factsReady ? cardFactsSync : () => null) : []),
+    [pool, save.inventory, filter, factsReady],
+  );
+  const refined = JSON.stringify({ ...filter, sort: "", direction: "" }) !== JSON.stringify({ ...DEFAULT_COLLECTION_FILTER, sort: "", direction: "" });
   const current = progress[selected];
   const ownedCards = useMemo(() => Object.values(progress).reduce((sum, p) => sum + p.owned, 0), [progress]);
 
   function pick(code: string) {
     setEdition(code);
     setShown(PAGE);
+  }
+  function toggle<T>(list: readonly T[], value: T): T[] {
+    return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
   }
   function refine(next: CollectionFilter) {
     setFilter(next);
@@ -156,6 +182,75 @@ export function CollectionScreen({ save }: { save: CampaignSave }) {
                 ))}
               </select>
             </div>
+          </div>
+          <div className={styles.advanced} data-testid="collection-filters">
+            <div role="group" className={styles.chipGroup} aria-label={t("collection.colors")}>
+              {COLOR_FILTERS.map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  className={`${styles.colorChip} ${styles[`color_${color}`]}`}
+                  aria-pressed={filter.colors.includes(color)}
+                  aria-label={t(`collection.color.${color}`)}
+                  title={t(`collection.color.${color}`)}
+                  onClick={() => refine({ ...filter, colors: toggle(filter.colors, color) })}
+                >
+                  {color}
+                </button>
+              ))}
+            </div>
+            <div role="group" className={styles.chipGroup} aria-label={t("collection.manaValue")}>
+              {MANA_VALUE_FILTERS.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={styles.manaChip}
+                  aria-pressed={filter.manaValues.includes(value)}
+                  aria-label={t("collection.manaValueOption", { value: value === 7 ? "7+" : value })}
+                  title={t("collection.manaValueOption", { value: value === 7 ? "7+" : value })}
+                  onClick={() => refine({ ...filter, manaValues: toggle(filter.manaValues, value) })}
+                >
+                  {value === 7 ? "7+" : value}
+                </button>
+              ))}
+            </div>
+            <select
+              className={styles.field}
+              aria-label={t("collection.type")}
+              value={filter.type}
+              onChange={(e) => refine({ ...filter, type: e.target.value as CollectionFilter["type"] })}
+            >
+              <option value="all">{t("collection.allTypes")}</option>
+              {TYPE_FILTERS.map((type) => (
+                <option key={type} value={type}>{t(`collection.types.${type}`)}</option>
+              ))}
+            </select>
+            <div className={styles.sortGroup}>
+              <select
+                className={styles.field}
+                aria-label={t("collection.sort")}
+                value={filter.sort}
+                onChange={(e) => refine({ ...filter, sort: e.target.value as SortKey })}
+              >
+                {SORTS.map((key) => (
+                  <option key={key} value={key}>{t(`collection.sorts.${key}`)}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className={styles.directionButton}
+                aria-label={t(filter.direction === "asc" ? "collection.ascending" : "collection.descending")}
+                title={t(filter.direction === "asc" ? "collection.ascending" : "collection.descending")}
+                onClick={() => refine({ ...filter, direction: filter.direction === "asc" ? "desc" : "asc" })}
+              >
+                {filter.direction === "asc" ? "↑" : "↓"}
+              </button>
+            </div>
+            {refined && (
+              <button type="button" className={styles.clearFilters} onClick={() => refine({ ...DEFAULT_COLLECTION_FILTER, sort: filter.sort, direction: filter.direction })}>
+                {t("collection.clearFilters")}
+              </button>
+            )}
           </div>
           {message && (
             <p role={message.tone === "error" ? "alert" : "status"} className={message.tone === "error" ? styles.error : styles.ok}>

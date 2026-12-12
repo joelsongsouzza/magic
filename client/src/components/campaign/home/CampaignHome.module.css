@@ -988,3 +988,116 @@
   font-size: 18px;
   color: var(--gold-light);
 }
+
+/* ---- opened booster: card pictures and zoom ---------------------------------------------------------------- */
+
+.openedGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 14px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.openedPicture {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: #1a1526;
+  overflow: hidden;
+  cursor: zoom-in;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.openedPicture:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+}
+
+.openedPicture:focus-visible {
+  outline: 2px solid var(--gold);
+}
+
+.openedImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.openedFrame {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  text-align: center;
+  font-size: 13px;
+  color: #e9e1f5;
+}
+
+.openedFoil,
+.openedNew {
+  position: absolute;
+  left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(5, 4, 9, 0.8);
+}
+
+.openedFoil {
+  top: 6px;
+  color: #67e8f9;
+}
+
+.openedNew {
+  bottom: 6px;
+  color: #6ee7b7;
+}
+
+.openedName {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.openedRarity {
+  font-size: 11px;
+}
+
+.openedZoom {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(5, 4, 9, 0.85);
+  cursor: zoom-out;
+}
+
+.openedZoomBody {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-height: 100%;
+  overflow: auto;
+  cursor: default;
+}
+
+.openedZoomPicture {
+  width: min(400px, 82vw);
+  aspect-ratio: 5 / 7;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #1a1526;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7);
+}

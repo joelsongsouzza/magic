@@ -98,9 +98,8 @@ mkdir -p "$(dirname "$OUTPUT")"
 #                        frontend uses for the 180-degree preview spin).
 #                        Older faces without orientation fall back to a split
 #                        layout whose keywords lack Aftermath.
-#   - name, mana_cost, cmc, type_line, colors, color_identity, keywords
-#   - power, toughness (front face) — used by the campaign deck
-#                        builder's filters and sorting.
+#   - name, mana_cost, cmc, type_line, colors, color_identity, keywords,
+#     power, toughness (as printed, front face; null when not a creature/vehicle)
 #
 # Token entries are included separately with a "token:" prefix key to avoid
 # name collisions (e.g., a card named "Saproling" vs a Saproling token).

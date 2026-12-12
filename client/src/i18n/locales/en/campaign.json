@@ -99,7 +99,41 @@
     "missing": "missing",
     "wildcardCost": "Costs one {{rarity}} Wildcard. You have {{have}}.",
     "close": "Close",
-    "more": "Show {{count}} more cards"
+    "more": "Show {{count}} more cards",
+    "colors": "Color",
+    "color": {
+      "W": "White",
+      "U": "Blue",
+      "B": "Black",
+      "R": "Red",
+      "G": "Green",
+      "C": "Colorless"
+    },
+    "manaValue": "Mana value",
+    "manaValueOption": "Mana value {{value}}",
+    "type": "Type",
+    "allTypes": "All types",
+    "types": {
+      "Creature": "Creature",
+      "Instant": "Instant",
+      "Sorcery": "Sorcery",
+      "Enchantment": "Enchantment",
+      "Artifact": "Artifact",
+      "Land": "Land",
+      "Planeswalker": "Planeswalker",
+      "Battle": "Battle"
+    },
+    "sort": "Sort by",
+    "sorts": {
+      "number": "Card number",
+      "name": "Name",
+      "manaValue": "Mana value",
+      "power": "Power",
+      "toughness": "Toughness"
+    },
+    "ascending": "Ascending",
+    "descending": "Descending",
+    "clearFilters": "Clear filters"
   },
   "deck": {
     "heading": "Decks",
@@ -117,6 +151,13 @@
     "noCards": "No owned cards match. Open boosters to get more.",
     "addMain": "Main",
     "addSide": "Side",
+    "zoomCard": "View {{name}} larger",
+    "addCopy": "Add one {{name}}",
+    "removeCopy": "Remove one {{name}}",
+    "targetLabel": "Cards go to",
+    "targetSwitch": "Switch between main deck and sideboard",
+    "inMain": "In main: {{count}}",
+    "inSide": "In side: {{count}}",
     "main": "Main deck",
     "side": "Sideboard",
     "zoneEmpty": "Empty.",
@@ -244,6 +285,8 @@
     "openOne": "Open 1",
     "openAll": "Open all",
     "godPack": "God Pack!",
+    "zoom": "Enlarge {{name}}",
+    "closeZoom": "Close",
     "wildcardFound": "You found a {{rarity}} Wildcard.",
     "editionComplete": "Edition {{edition}} complete! Reward received.",
     "new": "New!"
@@ -271,7 +314,16 @@
       "failed": "The purchase failed."
     },
     "buy": "Buy",
-    "notEnough": "Not enough gold"
+    "notEnough": "Not enough gold",
+    "editions": {
+      "title": "Editions",
+      "search": "Search an edition by name or code",
+      "none": "No edition found.",
+      "previous": "Previous editions",
+      "next": "Next editions"
+    },
+    "zoom": "Zoom {{name}}",
+    "closeZoom": "Close"
   },
   "recycle": {
     "open": "Recycle",
