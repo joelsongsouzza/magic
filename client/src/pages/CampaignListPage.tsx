@@ -92,7 +92,7 @@ export function CampaignListPage() {
           <div className="flex flex-col gap-5">
             <MenuPanel>
               <form onSubmit={handleCreate} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                <label className="flex flex-1 flex-col gap-1.5 text-sm text-white/70">
+                <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm text-white/70">
                   {t("new.label")}
                   <input
                     value={name}
@@ -102,12 +102,12 @@ export function CampaignListPage() {
                     className="min-h-11 rounded-[9px] border border-white/12 bg-slate-950/80 px-3 text-white placeholder:text-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
                   />
                 </label>
-                <label className="flex flex-col gap-1.5 text-sm text-white/70">
+                <label className="flex min-w-0 flex-col gap-1.5 text-sm text-white/70 sm:w-56 sm:shrink-0">
                   {t("new.edition")}
                   <select
                     value={startEdition}
                     onChange={(e) => setEdition(e.target.value)}
-                    className="min-h-11 rounded-[9px] border border-white/12 bg-slate-950/80 px-3 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+                    className="min-h-11 w-full min-w-0 rounded-[9px] border border-white/12 bg-slate-950/80 px-3 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
                   >
                     {editions.map((e) => (
                       <option key={e.code} value={e.code}>
@@ -119,7 +119,7 @@ export function CampaignListPage() {
                 <button
                   type="submit"
                   disabled={name.trim().length === 0 || !startEdition}
-                  className={menuButtonClass({ tone: "emerald", size: "sm", disabled: name.trim().length === 0 || !startEdition })}
+                  className={menuButtonClass({ tone: "emerald", size: "sm", disabled: name.trim().length === 0 || !startEdition }) + " shrink-0 whitespace-nowrap"}
                 >
                   {t("new.create")}
                 </button>

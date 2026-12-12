@@ -191,7 +191,8 @@ describe("suggestBasics", () => {
   });
 });
 
-import { buildCatalog, collectionRows, ownedCards } from "../core/collection";
+import { buildCatalog, collectionRows, DEFAULT_COLLECTION_FILTER, ownedCards, type CollectionFilter } from "../core/collection";
+import type { CardFacts } from "../../services/scryfall";
 import { testPool } from "./fixtures";
 
 describe("collection views", () => {
@@ -210,10 +211,31 @@ describe("collection views", () => {
 
   it("filters an edition by ownership, rarity and text, in collector order", () => {
     const inv = { "TST:2": 1, "TST:20": 1 };
-    const all = collectionRows(pool, inv, { ownership: "all", rarity: "all", text: "" });
+    const all = collectionRows(pool, inv, { ...DEFAULT_COLLECTION_FILTER, ownership: "all", rarity: "all", text: "" }, () => null);
     expect(all.map((r) => r.collectorNumber)).toEqual(["1", "2", "3", "4", "5", "6", "20", "21", "22"]);
-    expect(collectionRows(pool, inv, { ownership: "owned", rarity: "all", text: "" }).map((r) => r.name)).toEqual(["C2", "R1"]);
-    expect(collectionRows(pool, inv, { ownership: "missing", rarity: "rare", text: "" }).map((r) => r.name)).toEqual(["R2"]);
-    expect(collectionRows(pool, inv, { ownership: "all", rarity: "all", text: " c3 " }).map((r) => r.name)).toEqual(["C3"]);
+    expect(collectionRows(pool, inv, { ...DEFAULT_COLLECTION_FILTER, ownership: "owned", rarity: "all", text: "" }, () => null).map((r) => r.name)).toEqual(["C2", "R1"]);
+    expect(collectionRows(pool, inv, { ...DEFAULT_COLLECTION_FILTER, ownership: "missing", rarity: "rare", text: "" }, () => null).map((r) => r.name)).toEqual(["R2"]);
+    expect(collectionRows(pool, inv, { ...DEFAULT_COLLECTION_FILTER, ownership: "all", rarity: "all", text: " c3 " }, () => null).map((r) => r.name)).toEqual(["C3"]);
+  });
+
+  it("filters by color, type and mana value, and sorts by mana value, power and toughness", () => {
+    const facts: Record<string, CardFacts> = {
+      C1: { cmc: 1, type_line: "Creature — Elf", colors: ["G"], power: "1", toughness: "3" },
+      C2: { cmc: 3, type_line: "Instant", colors: ["U", "R"], power: null, toughness: null },
+      C3: { cmc: 9, type_line: "Artifact Creature — Golem", colors: [], power: "*", toughness: "5" },
+      R1: { cmc: 2, type_line: "Land", colors: [], power: null, toughness: null },
+      R2: { cmc: 4, type_line: "Creature — Dragon", colors: ["R"], power: "4", toughness: "4" },
+    };
+    const lookup = (name: string) => facts[name] ?? null;
+    const names = (filter: Partial<CollectionFilter>) =>
+      collectionRows(pool, {}, { ...DEFAULT_COLLECTION_FILTER, ...filter }, lookup).map((r) => r.name);
+    expect(names({ colors: ["R"] })).toEqual(["C2", "R2"]);
+    expect(names({ colors: ["C"] })).toEqual(["C3", "R1"]);
+    expect(names({ type: "Creature" })).toEqual(["C1", "C3", "R2"]);
+    expect(names({ manaValues: [7] })).toEqual(["C3"]);
+    expect(names({ manaValues: [1, 2] })).toEqual(["C1", "R1"]);
+    expect(names({ sort: "manaValue", direction: "desc" }).slice(0, 3)).toEqual(["C3", "R2", "C2"]);
+    expect(names({ sort: "power", direction: "desc", type: "Creature" })).toEqual(["R2", "C1", "C3"]);
+    expect(names({ sort: "toughness", direction: "asc", type: "Creature" })).toEqual(["C1", "R2", "C3"]);
   });
 });

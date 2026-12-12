@@ -23,12 +23,15 @@ import {
   type DeckIssue,
   type DeckZone,
 } from "../../../campaign/core/deck";
+import { EMPTY_DECK_FILTER, filterDeckCards, type CardFactsOf, type DeckCardFilter } from "../../../campaign/core/deckFilter";
 import type { CampaignSave } from "../../../campaign/core/types";
-import { loadCardFacts, type CardFactsLookup } from "../../../campaign/persistence/cardFacts";
+import { loadCardFacts, loadFilterFacts, type CardFactsLookup } from "../../../campaign/persistence/cardFacts";
 import { useCampaignStore } from "../../../campaign/store/campaignStore";
 import type { LimitedSetPool } from "../../../campaign/core/limitedPool";
 import "../home/campaignFonts";
+import { DeckCardFilters } from "./DeckCardFilters";
 import { DeckCover } from "./DeckCover";
+import { useCardPicture } from "../collection/useCardPicture";
 import styles from "./Decks.module.css";
 
 /**
@@ -38,10 +41,14 @@ import styles from "./Decks.module.css";
  */
 export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; stored: CampaignDeck; pools: Readonly<Record<string, LimitedSetPool>> }) {
   const { t } = useTranslation("campaign");
-  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<DeckCardFilter>(EMPTY_DECK_FILTER);
+  const [filterFacts, setFilterFacts] = useState<CardFactsOf | null | undefined>(undefined);
   const [notice, setNotice] = useState<string | null>(null);
   const [facts, setFacts] = useState<CardFactsLookup | null | undefined>(undefined);
   const [draft, setDraftState] = useState<CampaignDeck>(stored);
+  // Which part of the deck the card-list arrows change: the main deck or the sideboard.
+  const [target, setTarget] = useState<DeckZone>("main");
+  const [zoomedName, setZoomedName] = useState<string | null>(null);
   const [suggestion, setSuggestion] = useState<Record<BasicLandName, number> | null>(null);
   // The latest draft, readable synchronously so quick repeated clicks stack up.
   const draftRef = useRef<CampaignDeck>(stored);
@@ -57,6 +64,10 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
       // A function stored in state must be wrapped, or React would call it as an updater.
       (lookup) => !cancelled && setFacts(() => lookup),
       () => !cancelled && setFacts(null),
+    );
+    void loadFilterFacts().then(
+      (lookup) => !cancelled && setFilterFacts(() => lookup),
+      () => !cancelled && setFilterFacts(null),
     );
     return () => {
       cancelled = true;
@@ -96,11 +107,13 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
     setNotice(ok ? null : t("deck.saveError"));
   };
 
-  const needle = search.trim().toLowerCase();
-  const visible = owned.filter((c) => c.name.toLowerCase().includes(needle));
+  const visible = useMemo(
+    () => filterDeckCards(owned, filter, filterFacts ?? null, (c) => ownedCopies(save.inventory, c.key) - (deck.main[c.key] ?? 0) - (deck.side[c.key] ?? 0)),
+    [owned, filter, filterFacts, save.inventory, deck.main, deck.side],
+  );
   const nameOf = (key: string) => catalog[key]?.name ?? key;
   const sortedKeys = (zone: Readonly<Record<string, number>>) => Object.keys(zone).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
-  const target = DECK_FORMAT_RULES[deck.format].deckSize;
+  const deckSize = DECK_FORMAT_RULES[deck.format].deckSize;
   const size = mainSize(deck);
   const cannotSave = !dirty || deck.name.trim() === "";
 
@@ -116,12 +129,21 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
           />
           <div className={styles.barMeter}>
             <span>
-              {t(`deck.formats.${deck.format}`)} · {t("deck.mainCount", { count: size, size: target })} · {t("deck.sideCount", { count: sideSize(deck), max: SIDEBOARD_MAX_SIZE })}
+              {t(`deck.formats.${deck.format}`)} · {t("deck.mainCount", { count: size, size: deckSize })} · {t("deck.sideCount", { count: sideSize(deck), max: SIDEBOARD_MAX_SIZE })}
             </span>
-            <span className={styles.meter} aria-hidden="true"><span style={{ width: `${Math.min(100, (size / target) * 100)}%` }} /></span>
+            <span className={styles.meter} aria-hidden="true"><span style={{ width: `${Math.min(100, (size / deckSize) * 100)}%` }} /></span>
           </div>
           <span className={styles.chip} data-ok={issues.length === 0}>{issues.length === 0 ? t("deck.ready") : t("deck.problems", { count: issues.length })}</span>
           <div className={styles.barActions}>
+            <button
+              type="button"
+              className={styles.secondary}
+              data-testid="deck-target-toggle"
+              aria-label={`${t("deck.targetLabel")}: ${t(target === "main" ? "deck.addMain" : "deck.addSide")}. ${t("deck.targetSwitch")}`}
+              onClick={() => setTarget((z) => (z === "main" ? "side" : "main"))}
+            >
+              {t(target === "main" ? "deck.addMain" : "deck.addSide")}
+            </button>
             <button type="button" className={styles.primary} onClick={() => void saveDraft()} disabled={cannotSave}>{t("deck.save")}</button>
             <button type="button" className={styles.secondary} onClick={() => edit(stored)} disabled={!dirty}>{t("deck.discard")}</button>
           </div>
@@ -139,28 +161,23 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
         <div className={styles.editor}>
           <section className={styles.cardsPanel}>
             <h2 className={styles.panelTitle}>{t("deck.yourCards")}</h2>
-            <input
-              className={styles.field}
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t("collection.searchPlaceholder")}
-              aria-label={t("collection.search")}
-            />
+            <DeckCardFilters filter={filter} onChange={setFilter} hasCardData={!!filterFacts} shown={visible.length} total={owned.length} />
             {visible.length === 0 ? (
               <p className={styles.note}>{t("deck.noCards")}</p>
             ) : (
               <ul className={styles.cardGrid}>
                 {visible.map((card) => {
                   const free = ownedCopies(save.inventory, card.key) - (deck.main[card.key] ?? 0) - (deck.side[card.key] ?? 0);
+                  const inZone = deck[target][card.key] ?? 0;
                   return (
                     <li key={card.key} className={styles.cardTile} data-rarity={card.rarity} data-spent={free <= 0}>
-                      <DeckCover name={card.name} className={styles.cardArt} />
+                      <CardPicture name={card.name} label={t("deck.zoomCard", { name: card.name })} onZoom={() => setZoomedName(card.name)} />
                       <span className={styles.cardName}>{card.name}</span>
                       <span className={styles.cardFree}>×{free}</span>
                       <span className={styles.cardButtons}>
-                        <button type="button" onClick={() => add("main", card.key)} className={styles.primary}>{t("deck.addMain")}</button>
-                        <button type="button" onClick={() => add("side", card.key)} className={styles.secondary}>{t("deck.addSide")}</button>
+                        <button type="button" aria-label={t("deck.removeCopy", { name: card.name })} onClick={() => withDraft((d) => removeCard(d, target, card.key))} disabled={inZone <= 0} className={styles.secondary}>▼</button>
+                        <span className={styles.cardCount} data-testid="card-zone-count">{t(target === "main" ? "deck.inMain" : "deck.inSide", { count: inZone })}</span>
+                        <button type="button" aria-label={t("deck.addCopy", { name: card.name })} onClick={() => add(target, card.key)} className={styles.primary}>▲</button>
                       </span>
                     </li>
                   );
@@ -226,6 +243,38 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
             />
           </div>
         </div>
+      </div>
+      {zoomedName && <CardZoom name={zoomedName} onClose={() => setZoomedName(null)} />}
+    </div>
+  );
+}
+
+/** A card's whole picture as a button that opens it large; a text frame stands in while the picture loads. */
+function CardPicture({ name, label, onZoom }: { name: string; label: string; onZoom: () => void }) {
+  const url = useCardPicture(name);
+  return (
+    <button type="button" className={styles.cardPicture} onClick={onZoom} aria-label={label}>
+      {url ? <img src={url} alt={name} loading="lazy" draggable={false} /> : <span className={styles.cardFrame}>{name}</span>}
+    </button>
+  );
+}
+
+/** The card large over the page; a click outside it, its close button or Escape closes it. */
+function CardZoom({ name, onClose }: { name: string; onClose: () => void }) {
+  const { t } = useTranslation("campaign");
+  const url = useCardPicture(name);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className={styles.zoom} role="dialog" aria-modal="true" aria-label={name} onClick={onClose}>
+      <div className={styles.zoomBody} onClick={(event) => event.stopPropagation()}>
+        <div className={styles.zoomPicture}>
+          {url ? <img src={url} alt={name} draggable={false} /> : <span className={styles.cardFrame}>{name}</span>}
+        </div>
+        <button type="button" className={styles.secondary} onClick={onClose}>{t("collection.close")}</button>
       </div>
     </div>
   );

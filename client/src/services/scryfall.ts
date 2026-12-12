@@ -29,9 +29,10 @@ interface ScryfallDataEntry {
   color_identity: string[];
   keywords: string[];
   /**
-   * Emitted only for `token:` entries by `scripts/gen-scryfall-images.sh`
-   * (P/T as printed, so `"*"`-valued printings stay distinguishable).
-   * Read by the local token-hit validator — never a card lookup key.
+   * P/T as printed, so `"*"`-valued printings stay distinguishable. Emitted by
+   * `scripts/gen-scryfall-images.sh` for `token:` entries (read by the local
+   * token-hit validator) and for playable cards (read by the Collection filters).
+   * Absent in data generated before playable cards carried them.
    */
   power?: string | null;
   toughness?: string | null;
@@ -975,6 +976,31 @@ function lookupEntryByName(
   foldedIndex: Map<string, string> | null = scryfallFoldedNameIndex,
 ): ScryfallDataEntry | undefined {
   return data?.[resolveNameLookupKey(name, data, foldedIndex)];
+}
+
+/** What the Collection filters and sorts on, read from the local card data. */
+export interface CardFacts {
+  /** Mana value (CR 202.3). */
+  cmc: number;
+  type_line: string;
+  /** Colors as `W`/`U`/`B`/`R`/`G`; empty for colorless. */
+  colors: string[];
+  /** Printed power/toughness, e.g. `"2"` or `"*"`; null when the card has none. */
+  power: string | null;
+  toughness: string | null;
+}
+
+/** Facts of a card by name, or null while the data loads or when the name is unknown. */
+export function cardFactsSync(cardName: string): CardFacts | null {
+  const entry = lookupEntryByName(cardName);
+  if (!entry) return null;
+  return {
+    cmc: entry.cmc,
+    type_line: entry.type_line,
+    colors: entry.colors,
+    power: entry.power ?? null,
+    toughness: entry.toughness ?? null,
+  };
 }
 
 export async function fetchCardData(cardName: string): Promise<ScryfallCard> {
