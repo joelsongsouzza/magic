@@ -114,6 +114,13 @@ function ArtCropFace({
   const textRef = useFitText<HTMLDivElement>([portuguese?.type_line, portuguese?.oracle_text]);
   const name = portuguese?.name ?? canonicalName;
   const nameRef = useFitLine<HTMLSpanElement>([name, showCost, face?.mana_cost]);
+  // Line separators from translated data may arrive as CR / U+2028 / U+2029, which CSS does not break on.
+  const rulesText = portuguese?.oracle_text?.replace(/\r\n|\\n|[\r\u0085\u2028\u2029]/g, "\n");
+  // Basic lands carry only their mana ability: show the symbol(s) large instead of text.
+  const isBasicLand = face?.card_types?.supertypes?.includes("Basic") && face.card_types.core_types.includes("Land");
+  const landSymbols = isBasicLand
+    ? [...(rulesText ?? "").matchAll(/\{([^{}]+)\}/g)].map((m) => m[1]).filter((shard) => shard !== "T")
+    : [];
   const mana = face?.mana_cost ? manaCostToShards(face.mana_cost) : [];
   const pt = !otherFace && obj ? computePTDisplay(obj) : null;
   const power = pt?.power ?? face?.power;
@@ -137,19 +144,25 @@ function ArtCropFace({
         {/* Soft top shade for the name, and a long multi-stop fade so the art melts into the black text area instead of ending in a hard edge. */}
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.7)_0%,transparent_14%,transparent_38%,rgba(0,0,0,.2)_44%,rgba(0,0,0,.5)_50%,rgba(0,0,0,.78)_56%,rgba(0,0,0,.94)_61%,#000_66%)]" />
         {/* The image alt is the accessible name; the overlay repeats it visually, so it is hidden from assistive tech. */}
-        <div aria-hidden className="absolute inset-x-[7%] top-[3.5%] flex items-center justify-between gap-1 font-serif text-stone-50 [text-shadow:0_1px_2px_black]">
-          <span ref={nameRef} className={`min-w-0 flex-1 overflow-hidden whitespace-nowrap text-[calc(max(7px,6.5cqi)*var(--fit,1))] leading-tight font-bold ${!showCost && mana.length ? "max-w-[66%]" : ""}`} title={name}>{name}</span>
+        <div aria-hidden className="absolute inset-x-[7%] top-[3.5%] flex h-[max(8px,7.6cqi)] items-center justify-between gap-1 font-serif text-stone-50 [text-shadow:0_1px_2px_black]">
+          <span ref={nameRef} className={`min-w-0 flex-1 overflow-hidden whitespace-nowrap py-[0.12em] text-[calc(max(7px,6.5cqi)*var(--fit,1))] leading-none font-bold ${!showCost && mana.length ? "max-w-[66%]" : ""}`} title={name}>{name}</span>
           {showCost && mana.length > 0 && (
-            <span className="flex shrink-0 items-center gap-px">
+            <span className="flex shrink-0 items-center gap-px leading-none">
               {mana.map((shard, index) => (
-                <ManaSymbol key={index} shard={shard} size="xs" className="!size-[max(6px,7cqi)] rounded-full bg-stone-200" />
+                <ManaSymbol key={index} shard={shard} size="xs" className="!block !size-[max(6px,7cqi)] rounded-full bg-stone-200" />
               ))}
             </span>
           )}
         </div>
         <div ref={textRef} aria-hidden className="pointer-events-none absolute inset-x-[8%] top-[57%] bottom-[13%] flex flex-col overflow-hidden font-serif text-stone-50 [text-shadow:0_1px_2px_black]">
           {portuguese?.type_line && <div className="text-[calc(max(7px,6.6cqi)*var(--fit,1))] leading-tight font-bold">{portuguese.type_line}</div>}
-          {portuguese?.oracle_text && <div className="mt-[3%] whitespace-pre-line text-[calc(max(7px,5.8cqi)*var(--fit,1))] leading-[1.08]"><RichLabel text={portuguese.oracle_text} className="[&_img]:!size-[1.15em]" /></div>}
+          {landSymbols.length > 0 ? (
+            <div className="flex flex-1 items-center justify-center gap-[2cqi]">
+              {landSymbols.map((shard, index) => (
+                <ManaSymbol key={index} shard={shard} size="lg" className="!size-[22cqi]" />
+              ))}
+            </div>
+          ) : rulesText && <div className="mt-[3%] whitespace-pre-line text-[calc(max(7px,5.8cqi)*var(--fit,1))] leading-[1.08]"><RichLabel text={rulesText} className="[&_img]:!size-[1.15em]" /></div>}
         </div>
         {power != null && toughness != null && (
           <div aria-hidden className={`absolute right-[7%] bottom-[3%] font-serif text-[11cqi] leading-none font-bold [text-shadow:0_1px_3px_black] ${statColor}`}>
