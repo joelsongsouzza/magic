@@ -193,6 +193,8 @@
     "openOne": "Abrir 1",
     "openAll": "Abrir todos",
     "godPack": "Pacote Divino!",
+    "zoom": "Ampliar {{name}}",
+    "closeZoom": "Fechar",
     "wildcardFound": "Você achou uma Wildcard {{rarity}}.",
     "editionComplete": "Edição {{edition}} completa! Prêmio recebido.",
     "new": "Nova!"
