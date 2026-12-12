@@ -200,6 +200,8 @@
     "openOne": "Open 1",
     "openAll": "Open all",
     "godPack": "God Pack!",
+    "zoom": "Enlarge {{name}}",
+    "closeZoom": "Close",
     "wildcardFound": "You found a {{rarity}} Wildcard.",
     "editionComplete": "Edition {{edition}} complete! Reward received.",
     "new": "New!"
