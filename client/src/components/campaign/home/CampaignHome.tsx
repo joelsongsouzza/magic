@@ -7,7 +7,7 @@ import { TOURNAMENTS, type TournamentTier } from "../../../campaign/config/campa
 import { baseKey } from "../../../campaign/core/cardKey";
 import { totalCards } from "../../../campaign/core/inventory";
 import { tierAvailable, weekStart } from "../../../campaign/core/tournament";
-import type { CampaignSave } from "../../../campaign/core/types";
+import type { CampaignSave, WildcardRarity } from "../../../campaign/core/types";
 import { localDay, useCampaignStore, type OpenedBooster } from "../../../campaign/store/campaignStore";
 import { useLimitedPools } from "../../../campaign/useLimitedPools";
 import { downloadBlob } from "../../../services/fileDownload";
@@ -18,6 +18,7 @@ import { PlayMenu } from "./PlayMenu";
 import { PackPicture } from "./RewardArt";
 import { SceneBackdrop } from "./SceneBackdrop";
 import { useArt } from "./useArt";
+import { WildcardIcon } from "./WildcardIcon";
 import { useMotion } from "./useMotion";
 import styles from "./CampaignHome.module.css";
 
@@ -34,9 +35,51 @@ const RARITY_TEXT: Record<string, string> = {
   bonus: "text-purple-300",
 };
 
+const WILDCARD_ORDER: readonly WildcardRarity[] = ["mythic", "rare", "uncommon", "common"];
+
+/** What a batch of opened boosters gave: how many cards were new to the collection, and the Wildcards found by rarity. */
+function summarizeOpened(boosters: readonly OpenedView[]): { newCards: number; wildcards: [WildcardRarity, number][] } {
+  const found = new Map<WildcardRarity, number>();
+  let newCards = 0;
+  for (const booster of boosters) {
+    newCards += booster.fresh.size;
+    if (booster.wildcard) found.set(booster.wildcard, (found.get(booster.wildcard) ?? 0) + 1);
+  }
+  const wildcards = WILDCARD_ORDER.flatMap((rarity): [WildcardRarity, number][] => {
+    const count = found.get(rarity);
+    return count ? [[rarity, count]] : [];
+  });
+  return { newCards, wildcards };
+}
+
 interface OpenedView extends OpenedBooster {
   /** Keys of cards the player did not own before this booster. */
   fresh: Set<string>;
+}
+
+/** The totals of everything just opened, above the boosters themselves. */
+function OpenedSummary({ boosters }: { boosters: readonly OpenedView[] }) {
+  const { t } = useTranslation("campaign");
+  const { newCards, wildcards } = summarizeOpened(boosters);
+  return (
+    <div className={styles.openedSummary} data-testid="opened-summary">
+      <p className={styles.summaryItem}>
+        {newCards > 0 ? t("shelf.summary.newCards", { count: newCards }) : t("shelf.summary.noNewCards")}
+      </p>
+      <p className={styles.summaryItem}>
+        <span>{t("shelf.summary.wildcards")}</span>
+        {wildcards.length === 0 ? (
+          <span className={styles.summaryNone}>{t("shelf.summary.noWildcards")}</span>
+        ) : (
+          wildcards.map(([rarity, count]) => (
+            <span key={rarity} className={styles.summaryWildcard}>
+              <WildcardIcon rarity={rarity} size={22} />×{count} {t(`rarity.${rarity}`)}
+            </span>
+          ))
+        )}
+      </p>
+    </div>
+  );
 }
 
 /** The art of a card filling a panel (Scryfall's art crop); the panel's own colors show while it loads or when there is none. */
@@ -394,6 +437,7 @@ export function CampaignHome({ save }: { save: CampaignSave }) {
                 ×
               </button>
             </header>
+            <OpenedSummary boosters={opened} />
             <div className={styles.results}>
               {opened.map((booster, index) => (
                 <div key={index} className={styles.result}>

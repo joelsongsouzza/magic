@@ -184,12 +184,22 @@ fi
 # `jq --stream` emits scalar leaves in document order; awk holds only the
 # current card's three URLs per face and the compact MTGJSON mapping table.
 # This preserves the bounded-memory reason this generator uses per-set files.
+#
+# A localized printing whose `image_status` is `placeholder` or `missing` has no
+# real scan: Scryfall serves its "Localized Image Not Available" stand-in. Such
+# printings are left out of the map (ids listed in $NO_SCAN_IDS) so the card
+# renders its English art — or a real localized scan of the same card found by
+# the same-card pass below — instead of the stand-in.
+NO_SCAN_IDS="$WORK_DIR/no-scan-ids.txt"
+: > "$NO_SCAN_IDS"
 jq --stream -r '
   select(length == 2 and (.[1] | type == "string"))
   | .[0] as $path
   | select($path[0] | type == "number")
   | if ($path | length) == 2 and $path[1] == "id" then
       [$path[0], "id", "", .[1]]
+    elif ($path | length) == 2 and $path[1] == "image_status" then
+      [$path[0], "status", "", .[1]]
     elif ($path | length) == 3
       and $path[1] == "image_uris"
       and ($path[2] == "small" or $path[2] == "normal" or $path[2] == "art_crop") then
@@ -202,9 +212,13 @@ jq --stream -r '
     else empty end
   | @tsv
 ' "$ALL_CARDS_FILE" \
-  | awk -F'\t' -v targets="$UNIQUE_PAIRS" '
+  | awk -F'\t' -v targets="$UNIQUE_PAIRS" -v no_scan="$NO_SCAN_IDS" '
       function flush(    f, mapping, mappings, i, fields, face_count) {
         if (!(id in requested)) return
+        if (status == "placeholder" || status == "missing") {
+          print id >> no_scan
+          return
+        }
         face_count = max_face >= 0 ? max_face + 1 : 1
         for (f = 0; f < face_count; f++) {
           if (small[f] == "") small[f] = root_small
@@ -234,11 +248,12 @@ jq --stream -r '
       $1 != current {
         if (current >= 0) flush()
         delete small; delete normal; delete crop
-        id = root_small = root_normal = root_crop = ""
+        id = root_small = root_normal = root_crop = status = ""
         max_face = -1
         current = $1
       }
       $2 == "id" { id = $4; next }
+      $2 == "status" { status = $4; next }
       $2 == "root" {
         if ($3 == "small") root_small = $4
         else if ($3 == "normal") root_normal = $4
@@ -264,7 +279,10 @@ jq --stream -r '
 # to have a matching Scryfall record before publishing any locale sidecar.
 EXPECTED_ENTRIES="$WORK_DIR/expected-entries.tsv"
 RESOLVED_ENTRIES="$WORK_DIR/resolved-entries.tsv"
-awk -F'\t' '{ print $1 "\t" $2 "\t" $3 }' "$UNIQUE_PAIRS" | LC_ALL=C sort -u > "$EXPECTED_ENTRIES"
+# Printings without a real scan were deliberately skipped above, so they are
+# not "missing from all_cards" — drop them from the expectation.
+awk -F'\t' 'NR == FNR { skip[$1] = 1; next } !($3 in skip) { print $1 "\t" $2 "\t" $3 }' \
+  "$NO_SCAN_IDS" "$UNIQUE_PAIRS" | LC_ALL=C sort -u > "$EXPECTED_ENTRIES"
 awk -F'\t' '{ print $1 "\t" $2 "\t" $3 }' "$LOCALE_FACES" | LC_ALL=C sort -u > "$RESOLVED_ENTRIES"
 if ! cmp -s "$EXPECTED_ENTRIES" "$RESOLVED_ENTRIES"; then
   echo "ERROR: some MTGJSON localized Scryfall IDs are absent from all_cards." >&2

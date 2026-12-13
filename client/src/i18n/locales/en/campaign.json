@@ -290,7 +290,14 @@
     "closeZoom": "Close",
     "wildcardFound": "You found a {{rarity}} Wildcard.",
     "editionComplete": "Edition {{edition}} complete! Reward received.",
-    "new": "New!"
+    "new": "New!",
+    "summary": {
+      "newCards_one": "{{count}} new card",
+      "newCards_other": "{{count}} new cards",
+      "noNewCards": "No new cards",
+      "wildcards": "Wildcards won:",
+      "noWildcards": "none"
+    }
   },
   "shop": {
     "open": "Shop",

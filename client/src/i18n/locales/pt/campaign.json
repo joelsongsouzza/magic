@@ -290,7 +290,14 @@
     "closeZoom": "Fechar",
     "wildcardFound": "Você achou uma Wildcard {{rarity}}.",
     "editionComplete": "Edição {{edition}} completa! Prêmio recebido.",
-    "new": "Nova!"
+    "new": "Nova!",
+    "summary": {
+      "newCards_one": "{{count}} carta nova",
+      "newCards_other": "{{count}} cartas novas",
+      "noNewCards": "Nenhuma carta nova",
+      "wildcards": "Wildcards ganhas:",
+      "noWildcards": "nenhuma"
+    }
   },
   "shop": {
     "open": "Loja",

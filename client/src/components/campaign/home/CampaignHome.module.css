@@ -692,14 +692,15 @@
   z-index: 30;
   display: grid;
   place-items: center;
-  padding: 16px;
+  /* Clear of the fixed top bar (66px) so the dialog's header is never hidden under it. */
+  padding: 82px 16px 16px;
   background: rgba(5, 4, 8, 0.7);
   backdrop-filter: blur(4px);
 }
 
 .shelf {
   width: min(980px, 100%);
-  max-height: calc(100vh - 32px);
+  max-height: calc(100vh - 98px);
   overflow: auto;
   padding: 20px 24px 26px;
   border-radius: 14px;
@@ -968,6 +969,37 @@
 .secondaryButton:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.openedSummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(216, 185, 120, 0.3);
+  background: rgba(216, 185, 120, 0.07);
+}
+
+.summaryItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 15px;
+  color: var(--gold-light);
+}
+
+.summaryWildcard {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.summaryNone {
+  opacity: 0.6;
 }
 
 .results {
