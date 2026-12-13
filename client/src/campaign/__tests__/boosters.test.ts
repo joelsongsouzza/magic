@@ -148,6 +148,21 @@ describe("addCards", () => {
   });
 });
 
+describe("campaignEditionsOnly", () => {
+  it("keeps Eighth Edition onward and drops anything older", async () => {
+    const { campaignEditionsOnly } = await import("../persistence/limitedPools");
+    const pool = (code: string, release_date: string | null) => ({ code, release_date }) as never;
+    const kept = campaignEditionsOnly({
+      ODY: pool("ODY", "2001-10-01"),
+      SCG: pool("SCG", "2003-05-26"),
+      "8ED": pool("8ED", "2003-07-28"),
+      MRD: pool("MRD", "2003-10-02"),
+      NEW: pool("NEW", null),
+    });
+    expect(Object.keys(kept)).toEqual(["8ED", "MRD", "NEW"]);
+  });
+});
+
 describe("indexPoolsByCode", () => {
   it("re-keys the file's lowercase keys by canonical uppercase code", async () => {
     const { indexPoolsByCode } = await import("../persistence/limitedPools");

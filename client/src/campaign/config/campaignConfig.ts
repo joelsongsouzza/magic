@@ -14,6 +14,13 @@ export const EXPORT_FORMAT = "phase-campaign-save";
 /** Highest save length accepted at creation or import (UI guard, not a rule). */
 export const MAX_SAVE_NAME_LENGTH = 40;
 
+/**
+ * Release date (ISO `YYYY-MM-DD`) of Eighth Edition, the first edition of the campaign. No edition
+ * released before it exists in campaign mode: not in the shop, collection, decks, enemy decks or
+ * tournaments. Applied once, when the edition data loads (`persistence/limitedPools.ts`).
+ */
+export const CAMPAIGN_FIRST_EDITION_DATE = "2003-07-28";
+
 /** Starting gold of a brand-new campaign. */
 export const STARTING_GOLD = 0;
 
