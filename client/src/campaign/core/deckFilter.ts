@@ -57,6 +57,8 @@ export interface DeckCardFilter {
   colorMatch: ColorMatch;
   types: readonly CardTypeName[];
   rarities: readonly Rarity[];
+  /** Edition codes to show; empty means every edition the player owns cards of. */
+  editions: readonly string[];
   manaValues: readonly number[];
   power: NumberRange;
   toughness: NumberRange;
@@ -73,6 +75,7 @@ export const EMPTY_DECK_FILTER: DeckCardFilter = {
   colorMatch: "any",
   types: [],
   rarities: [],
+  editions: [],
   manaValues: [],
   power: { min: "", max: "" },
   toughness: { min: "", max: "" },
@@ -91,6 +94,7 @@ export function activeFilterCount(filter: DeckCardFilter): number {
     filter.colors.length > 0,
     filter.types.length > 0,
     filter.rarities.length > 0,
+    filter.editions.length > 0,
     filter.manaValues.length > 0,
     rangeActive(filter.power),
     rangeActive(filter.toughness),
@@ -211,6 +215,7 @@ export function filterDeckCards(
   for (const card of cards) {
     if (needle && !card.name.toLowerCase().includes(needle)) continue;
     if (filter.rarities.length > 0 && !filter.rarities.includes(card.rarity)) continue;
+    if (filter.editions.length > 0 && !filter.editions.includes(card.setCode)) continue;
     if (filter.availableOnly && freeCopies(card) <= 0) continue;
     const facts = factsOf ? factsOf(card.name) : null;
     if (wantsFacts && (!facts || !matchesFacts(facts, filter))) continue;

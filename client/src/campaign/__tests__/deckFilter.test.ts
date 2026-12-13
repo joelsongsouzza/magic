@@ -27,6 +27,14 @@ describe("filterDeckCards", () => {
     expect(run({ name: "dr" })).toEqual(["Drake"]);
     expect(run({ rarities: ["mythic"] })).toEqual(["Gold"]);
   });
+  it("filters by edition, keeping only the chosen editions' prints", () => {
+    const mixed = [{ ...card("Bear"), setCode: "LRW" }, { ...card("Bolt"), setCode: "ECL" }, { ...card("Rock"), setCode: "LRW" }];
+    const names = (editions: string[]) => filterDeckCards(mixed, { ...EMPTY_DECK_FILTER, editions }, lookup, () => 1).map((c) => c.name);
+    expect(names([])).toEqual(["Bear", "Bolt", "Rock"]);
+    expect(names(["LRW"])).toEqual(["Bear", "Rock"]);
+    expect(names(["ECL", "LRW"])).toEqual(["Bear", "Bolt", "Rock"]);
+    expect(activeFilterCount({ ...EMPTY_DECK_FILTER, editions: ["LRW"] })).toBe(1);
+  });
   it("filters by color: any, colorless, multicolor and exact", () => {
     expect(run({ colors: ["U"] })).toEqual(["Drake", "Gold"]);
     expect(run({ colors: ["C"] })).toEqual(["Forest", "Rock"]);

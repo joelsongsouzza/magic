@@ -249,6 +249,7 @@
       "max": "Máx",
       "rangeMin": "{{name}}, mínimo",
       "rangeMax": "{{name}}, máximo",
+      "editions": "Edição",
       "phrase": "Subtipo ou palavra-chave",
       "phrasePlaceholder": "ex.: Elfo, flying",
       "sortBy": "Ordenar por",
