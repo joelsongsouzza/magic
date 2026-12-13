@@ -2,8 +2,38 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { menuButtonClass } from "../components/menu/buttonStyles";
-import type { PendingSpoil } from "./core/types";
+import { useCardPicture } from "../components/campaign/collection/useCardPicture";
+import type { PendingSpoil, SpoilCard } from "./core/types";
 import { useCampaignStore } from "./store/campaignStore";
+
+/** The printing key is `SET:number`; the picture shows exactly that edition's print. */
+function printingOf(key: string): { setCode: string; collectorNumber: string } {
+  const [setCode = "", collectorNumber = ""] = key.split(":");
+  return { setCode, collectorNumber };
+}
+
+/** One card of the offer: its picture (a name frame while it loads), rarity and the take button. */
+function SpoilOption({ card, busy, onTake }: { card: SpoilCard; busy: boolean; onTake: () => void }) {
+  const { t } = useTranslation("campaign");
+  const url = useCardPicture(card.name, printingOf(card.key));
+  return (
+    <li className="flex w-44 flex-col items-center gap-2 rounded-lg border border-white/15 bg-black/40 p-2 text-sm text-white">
+      {url ? (
+        <img src={url} alt={card.name} loading="lazy" draggable={false} className="w-full rounded-[4.5%]" />
+      ) : (
+        <div role="img" aria-label={card.name} className="flex aspect-[5/7] w-full items-center justify-center rounded-lg bg-white/10 p-2 text-center">
+          {card.name}
+        </div>
+      )}
+      <span>
+        {card.name} <span className="text-white/50">({t(`rarity.${card.rarity}`)})</span>
+      </span>
+      <button type="button" disabled={busy} onClick={onTake} className={menuButtonClass({ tone: "emerald", size: "sm", disabled: busy })}>
+        {t("quick.spoils.take")}
+      </button>
+    </li>
+  );
+}
 
 /**
  * A spoil offer waiting for a choice: 1 card of up to 3 from the beaten enemy
@@ -44,14 +74,7 @@ export function CampaignSpoilsPanel({
       <p className="text-sm text-white/65">{t("quick.spoils.body")}</p>
       <ul className="flex flex-wrap gap-2">
         {offer.options.map((card) => (
-          <li key={card.key} className="flex items-center gap-2 rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white">
-            <span>
-              {card.name} <span className="text-white/50">({t(`rarity.${card.rarity}`)})</span>
-            </span>
-            <button type="button" disabled={busy} onClick={() => void take(card.key)} className={menuButtonClass({ tone: "emerald", size: "sm", disabled: busy })}>
-              {t("quick.spoils.take")}
-            </button>
-          </li>
+          <SpoilOption key={card.key} card={card} busy={busy} onTake={() => void take(card.key)} />
         ))}
       </ul>
       {failed && <p className="text-sm text-red-300">{t("quick.spoils.error")}</p>}
