@@ -118,9 +118,10 @@ function ArtCropFace({
   const rulesText = portuguese?.oracle_text?.replace(/\r\n|\\n|[\r\u0085\u2028\u2029]/g, "\n");
   // Basic lands carry only their mana ability: show the symbol(s) large instead of text.
   const isBasicLand = face?.card_types?.supertypes?.includes("Basic") && face.card_types.core_types.includes("Land");
-  const landSymbols = isBasicLand
-    ? [...(rulesText ?? "").matchAll(/\{([^{}]+)\}/g)].map((m) => m[1]).filter((shard) => shard !== "T")
-    : [];
+  // Translated printings of basic lands often carry just the bare color letter ("G") instead of "{T}: Add {G}", so accept both.
+  const bracedSymbols = [...(rulesText ?? "").matchAll(/\{([^{}]+)\}/g)].map((m) => m[1]).filter((shard) => shard !== "T");
+  const bareSymbols = [...(rulesText ?? "").matchAll(/(?:^|\s)([WUBRGC])(?=\s|$)/g)].map((m) => m[1]);
+  const landSymbols = isBasicLand ? (bracedSymbols.length > 0 ? bracedSymbols : bareSymbols) : [];
   const mana = face?.mana_cost ? manaCostToShards(face.mana_cost) : [];
   const pt = !otherFace && obj ? computePTDisplay(obj) : null;
   const power = pt?.power ?? face?.power;
