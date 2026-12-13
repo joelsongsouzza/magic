@@ -1,3 +1,4 @@
+import { CAMPAIGN_FIRST_EDITION_DATE } from "../config/campaignConfig";
 import type { LimitedSetPool } from "../core/limitedPool";
 
 /**
@@ -19,11 +20,22 @@ export function indexPoolsByCode(raw: Record<string, LimitedSetPool>): Record<st
   return byCode;
 }
 
+/**
+ * Drops every edition released before Eighth Edition ({@link CAMPAIGN_FIRST_EDITION_DATE}). This
+ * is the single gate of the campaign: shop, collection, decks, enemy decks and tournaments all read
+ * editions through here. An edition with no release date is kept, as nothing says it is older.
+ */
+export function campaignEditionsOnly(pools: Record<string, LimitedSetPool>): Record<string, LimitedSetPool> {
+  return Object.fromEntries(
+    Object.entries(pools).filter(([, pool]) => !pool.release_date || pool.release_date >= CAMPAIGN_FIRST_EDITION_DATE),
+  );
+}
+
 export function loadLimitedPools(): Promise<Record<string, LimitedSetPool>> {
   cache ??= fetch(__DRAFT_POOLS_URL__)
     .then((resp) => {
       if (!resp.ok) throw new Error(`Failed to load draft pools: ${resp.status}`);
-      return resp.json().then((raw: Record<string, LimitedSetPool>) => indexPoolsByCode(raw));
+      return resp.json().then((raw: Record<string, LimitedSetPool>) => campaignEditionsOnly(indexPoolsByCode(raw)));
     })
     .catch((cause: unknown) => {
       cache = undefined; // let a later attempt retry

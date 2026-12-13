@@ -3,8 +3,9 @@
  * or world, whose cards a deck may mix. An edition that is in no group counts as a group of its own
  * (see `core/editionGroups.ts`). Codes are upper case, as in the campaign's card keys.
  *
- * The first five groups are the spec's own examples; the rest follow the same rule (the sets of one
- * block, in release order). This is data: add or fix a group here and nothing else changes.
+ * The first four groups are the spec's own examples; the rest follow the same rule (the sets of one
+ * block, in release order). Blocks entirely before Eighth Edition (2003) are left out, as the
+ * campaign has no such editions. This is data: add or fix a group here and nothing else changes.
  */
 export const EXPANDED_GROUPS: readonly (readonly string[])[] = [
   ["MRD", "DST", "5DN"], // Mirrodin
@@ -12,13 +13,6 @@ export const EXPANDED_GROUPS: readonly (readonly string[])[] = [
   ["ZEN", "WWK", "ROE"], // Zendikar
   ["CSP", "TSP", "PLC", "FUT", "TSR"], // Time Spiral
   ["M10", "M11", "M12"], // Core 2010–2012
-  ["MIR", "VIS", "WTH"], // Mirage
-  ["TMP", "STH", "EXO"], // Tempest
-  ["USG", "ULG", "UDS"], // Urza
-  ["MMQ", "NEM", "PCY"], // Masques
-  ["INV", "PLS", "APC"], // Invasion
-  ["ODY", "TOR", "JUD"], // Odyssey
-  ["ONS", "LGN", "SCG"], // Onslaught
   ["CHK", "BOK", "SOK"], // Kamigawa
   ["RAV", "GPT", "DIS"], // Ravnica
   ["ALA", "CON", "ARB"], // Alara
