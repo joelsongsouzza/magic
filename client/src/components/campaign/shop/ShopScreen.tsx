@@ -70,7 +70,7 @@ export function ShopScreen({ save }: { save: CampaignSave }) {
           <p className={styles.note}>{t("detail.boosters.loading")}</p>
         ) : (
           <>
-            <EditionCarousel editions={editions} pools={pools} selected={selected} onSelect={setEdition} />
+            <EditionCarousel editions={editions} selected={selected} onSelect={setEdition} />
             <section className={styles.market} aria-labelledby="shop-boosters">
               <div className={styles.stage} style={chosen ? ({ "--hue": editionHue(chosen.code) } as CSSProperties) : undefined} aria-hidden="true">
                 {chosen && (
