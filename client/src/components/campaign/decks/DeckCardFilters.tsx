@@ -45,12 +45,15 @@ export function DeckCardFilters({
   hasCardData,
   shown,
   total,
+  editions,
 }: {
   filter: DeckCardFilter;
   onChange: (next: DeckCardFilter) => void;
   hasCardData: boolean;
   shown: number;
   total: number;
+  /** Codes of the editions the player owns cards of; the edition filter offers exactly these. */
+  editions: readonly string[];
 }) {
   const { t } = useTranslation("campaign");
   const [open, setOpen] = useState(true);
@@ -150,6 +153,15 @@ export function DeckCardFilters({
               {RARITIES.map((rarity) => chip(t(`rarity.${rarity}`), filter.rarities.includes(rarity), () => set({ rarities: toggle(filter.rarities, rarity) }), rarity))}
             </span>
           </div>
+
+          {editions.length > 1 && (
+            <div className={styles.filterGroup}>
+              <span className={styles.filterLabel}>{t("deck.filter.editions")}</span>
+              <span className={styles.chipRow}>
+                {editions.map((code) => chip(code, filter.editions.includes(code), () => set({ editions: toggle(filter.editions, code) }), code))}
+              </span>
+            </div>
+          )}
 
           <div className={styles.filterGroup}>
             <span className={styles.filterLabel}>{t("deck.filter.manaValue")}</span>

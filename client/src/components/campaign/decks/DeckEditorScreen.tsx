@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { BASIC_LAND_NAMES, DECK_FORMAT_RULES, MAX_DECK_NAME_LENGTH, SIDEBOARD_MAX_SIZE } from "../../../campaign/config/campaignConfig";
+import type { SourcePrinting } from "../../../hooks/useCardImage";
 import { buildCatalog, ownedCards } from "../../../campaign/core/collection";
 import {
   addCard,
@@ -48,7 +49,7 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
   const [draft, setDraftState] = useState<CampaignDeck>(stored);
   // Which part of the deck the card-list arrows change: the main deck or the sideboard.
   const [target, setTarget] = useState<DeckZone>("main");
-  const [zoomedName, setZoomedName] = useState<string | null>(null);
+  const [zoomedName, setZoomedName] = useState<{ name: string; printing: SourcePrinting } | null>(null);
   const [suggestion, setSuggestion] = useState<Record<BasicLandName, number> | null>(null);
   // The latest draft, readable synchronously so quick repeated clicks stack up.
   const draftRef = useRef<CampaignDeck>(stored);
@@ -78,6 +79,7 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
   const dirty = JSON.stringify(deck) !== JSON.stringify(stored);
   const catalog: CardCatalog = useMemo(() => buildCatalog(pools), [pools]);
   const owned = useMemo(() => ownedCards(save.inventory, catalog), [save.inventory, catalog]);
+  const ownedEditions = useMemo(() => [...new Set(owned.map((c) => c.setCode))].sort(), [owned]);
   const issues = useMemo(() => deckIssues(deck, save.inventory, catalog), [save.inventory, deck, catalog]);
 
   const edit = (next: CampaignDeck) => {
@@ -161,7 +163,7 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
         <div className={styles.editor}>
           <section className={styles.cardsPanel}>
             <h2 className={styles.panelTitle}>{t("deck.yourCards")}</h2>
-            <DeckCardFilters filter={filter} onChange={setFilter} hasCardData={!!filterFacts} shown={visible.length} total={owned.length} />
+            <DeckCardFilters filter={filter} onChange={setFilter} hasCardData={!!filterFacts} shown={visible.length} total={owned.length} editions={ownedEditions} />
             {visible.length === 0 ? (
               <p className={styles.note}>{t("deck.noCards")}</p>
             ) : (
@@ -171,7 +173,7 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
                   const inZone = deck[target][card.key] ?? 0;
                   return (
                     <li key={card.key} className={styles.cardTile} data-rarity={card.rarity} data-spent={free <= 0}>
-                      <CardPicture name={card.name} label={t("deck.zoomCard", { name: card.name })} onZoom={() => setZoomedName(card.name)} />
+                      <CardPicture name={card.name} printing={printingOf(card)} label={t("deck.zoomCard", { name: card.name })} onZoom={() => setZoomedName({ name: card.name, printing: printingOf(card) })} />
                       <span className={styles.cardName}>{card.name}</span>
                       <span className={styles.cardFree}>×{free}</span>
                       <span className={styles.cardButtons}>
@@ -244,14 +246,19 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
           </div>
         </div>
       </div>
-      {zoomedName && <CardZoom name={zoomedName} onClose={() => setZoomedName(null)} />}
+      {zoomedName && <CardZoom name={zoomedName.name} printing={zoomedName.printing} onClose={() => setZoomedName(null)} />}
     </div>
   );
 }
 
+/** The print the player owns, so the picture shows that edition and not another print of the same name. */
+function printingOf(card: { setCode: string; key: string }): SourcePrinting {
+  return { setCode: card.setCode, collectorNumber: card.key.slice(card.setCode.length + 1) };
+}
+
 /** A card's whole picture as a button that opens it large; a text frame stands in while the picture loads. */
-function CardPicture({ name, label, onZoom }: { name: string; label: string; onZoom: () => void }) {
-  const url = useCardPicture(name);
+function CardPicture({ name, printing, label, onZoom }: { name: string; printing: SourcePrinting; label: string; onZoom: () => void }) {
+  const url = useCardPicture(name, printing);
   return (
     <button type="button" className={styles.cardPicture} onClick={onZoom} aria-label={label}>
       {url ? <img src={url} alt={name} loading="lazy" draggable={false} /> : <span className={styles.cardFrame}>{name}</span>}
@@ -260,9 +267,9 @@ function CardPicture({ name, label, onZoom }: { name: string; label: string; onZ
 }
 
 /** The card large over the page; a click outside it, its close button or Escape closes it. */
-function CardZoom({ name, onClose }: { name: string; onClose: () => void }) {
+function CardZoom({ name, printing, onClose }: { name: string; printing: SourcePrinting; onClose: () => void }) {
   const { t } = useTranslation("campaign");
-  const url = useCardPicture(name);
+  const url = useCardPicture(name, printing);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
