@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { BASIC_LAND_NAMES, DECK_FORMAT_RULES, MAX_DECK_NAME_LENGTH, SIDEBOARD_MAX_SIZE } from "../../../campaign/config/campaignConfig";
 import type { SourcePrinting } from "../../../hooks/useCardImage";
+import { RichLabel } from "../../mana/RichLabel";
 import { buildCatalog, ownedCards } from "../../../campaign/core/collection";
 import {
   addCard,
@@ -49,6 +50,8 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
   const [draft, setDraftState] = useState<CampaignDeck>(stored);
   // Which part of the deck the card-list arrows change: the main deck or the sideboard.
   const [target, setTarget] = useState<DeckZone>("main");
+  // The card under the pointer in the deck lists, shown large on the left of the screen.
+  const [preview, setPreview] = useState<{ name: string; printing: SourcePrinting } | null>(null);
   const [zoomedName, setZoomedName] = useState<{ name: string; printing: SourcePrinting } | null>(null);
   const [suggestion, setSuggestion] = useState<Record<BasicLandName, number> | null>(null);
   // The latest draft, readable synchronously so quick repeated clicks stack up.
@@ -114,7 +117,15 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
     [owned, filter, filterFacts, save.inventory, deck.main, deck.side],
   );
   const nameOf = (key: string) => catalog[key]?.name ?? key;
-  const sortedKeys = (zone: Readonly<Record<string, number>>) => Object.keys(zone).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  // The deck lists go by mana value (cheapest first), then by name; a card with no card data yet goes last.
+  const manaValueOf = (key: string) => filterFacts?.(nameOf(key))?.manaValue ?? Number.POSITIVE_INFINITY;
+  const sortedKeys = (zone: Readonly<Record<string, number>>) =>
+    Object.keys(zone).sort((a, b) => manaValueOf(a) - manaValueOf(b) || nameOf(a).localeCompare(nameOf(b)));
+  const manaCostOf = (key: string) => filterFacts?.(nameOf(key))?.manaCost ?? "";
+  const previewKey = (key: string | null) => {
+    const card = key ? catalog[key] : undefined;
+    setPreview(card ? { name: card.name, printing: printingOf(card) } : null);
+  };
   const deckSize = DECK_FORMAT_RULES[deck.format].deckSize;
   const size = mainSize(deck);
   const cannotSave = !dirty || deck.name.trim() === "";
@@ -195,6 +206,8 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
               deck={deck}
               keys={sortedKeys(deck.main)}
               nameOf={nameOf}
+              manaCostOf={manaCostOf}
+              onPreview={previewKey}
               onRemove={(key) => withDraft((d) => removeCard(d, "main", key))}
               onMove={(key) => withDraft((d) => moveCard(d, "main", "side", key))}
             />
@@ -240,12 +253,15 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
               deck={deck}
               keys={sortedKeys(deck.side)}
               nameOf={nameOf}
+              manaCostOf={manaCostOf}
+              onPreview={previewKey}
               onRemove={(key) => withDraft((d) => removeCard(d, "side", key))}
               onMove={(key) => withDraft((d) => moveCard(d, "side", "main", key))}
             />
           </div>
         </div>
       </div>
+      {preview && <HoverPreview name={preview.name} printing={preview.printing} />}
       {zoomedName && <CardZoom name={zoomedName.name} printing={zoomedName.printing} onClose={() => setZoomedName(null)} />}
     </div>
   );
@@ -263,6 +279,16 @@ function CardPicture({ name, printing, label, onZoom }: { name: string; printing
     <button type="button" className={styles.cardPicture} onClick={onZoom} aria-label={label}>
       {url ? <img src={url} alt={name} loading="lazy" draggable={false} /> : <span className={styles.cardFrame}>{name}</span>}
     </button>
+  );
+}
+
+/** The card under the pointer in the deck lists, large on the left of the screen; it never takes the pointer. */
+function HoverPreview({ name, printing }: { name: string; printing: SourcePrinting }) {
+  const url = useCardPicture(name, printing);
+  return (
+    <div className={styles.hoverPreview} aria-hidden="true" data-testid="deck-hover-preview">
+      {url ? <img src={url} alt="" draggable={false} /> : <span className={styles.cardFrame}>{name}</span>}
+    </div>
   );
 }
 
@@ -288,13 +314,16 @@ function CardZoom({ name, printing, onClose }: { name: string; printing: SourceP
 }
 
 function ZoneList({
-  title, zone, deck, keys, nameOf, onRemove, onMove,
+  title, zone, deck, keys, nameOf, manaCostOf, onPreview, onRemove, onMove,
 }: {
   title: string;
   zone: DeckZone;
   deck: CampaignDeck;
   keys: string[];
   nameOf: (key: string) => string;
+  /** The card's mana cost in brace notation (`{1}{G}`), or an empty string when unknown or free. */
+  manaCostOf: (key: string) => string;
+  onPreview: (key: string | null) => void;
   onRemove: (key: string) => void;
   onMove: (key: string) => void;
 }) {
@@ -307,14 +336,21 @@ function ZoneList({
       ) : (
         <ul className={styles.zoneList}>
           {keys.map((key) => (
-            <li key={key}>
+            <li key={key} onMouseEnter={() => onPreview(key)} onMouseLeave={() => onPreview(null)}>
               <DeckCover name={nameOf(key)} className={styles.rowArt} />
               <span className={styles.rowCount}>{deck[zone][key]}×</span>
               <span className={styles.rowName}>{nameOf(key)}</span>
-              <button type="button" onClick={() => onMove(key)} className={styles.secondary}>
-                {zone === "main" ? t("deck.toSide") : t("deck.toMain")}
+              <RichLabel text={manaCostOf(key)} size="xs" className={styles.rowCost} />
+              <button
+                type="button"
+                onClick={() => { onPreview(null); onMove(key); }}
+                className={`${styles.secondary} ${styles.iconButton}`}
+                aria-label={`${zone === "main" ? t("deck.toSide") : t("deck.toMain")}: ${nameOf(key)}`}
+                title={zone === "main" ? t("deck.toSide") : t("deck.toMain")}
+              >
+                <MoveIcon up={zone === "side"} />
               </button>
-              <button type="button" aria-label={t("deck.removeOne", { name: nameOf(key) })} onClick={() => onRemove(key)} className={styles.danger}>
+              <button type="button" aria-label={t("deck.removeOne", { name: nameOf(key) })} onClick={() => { onPreview(null); onRemove(key); }} className={styles.danger}>
                 −
               </button>
             </li>
@@ -322,6 +358,16 @@ function ZoneList({
         </ul>
       )}
     </section>
+  );
+}
+
+/** An arrow into a tray (to the sideboard) or out of it (back to the main deck). */
+function MoveIcon({ up }: { up: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 15v4h16v-4" />
+      {up ? <path d="M12 16V4M7 9l5-5 5 5" /> : <path d="M12 4v12M7 11l5 5 5-5" />}
+    </svg>
   );
 }
 
