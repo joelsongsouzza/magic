@@ -114,6 +114,7 @@ function ArtCropFace({
   const textRef = useFitText<HTMLDivElement>([portuguese?.type_line, portuguese?.oracle_text]);
   const name = portuguese?.name ?? canonicalName;
   const nameRef = useFitLine<HTMLSpanElement>([name, showCost, face?.mana_cost]);
+  const typeLineRef = useFitLine<HTMLDivElement>([portuguese?.type_line]);
   // Line separators from translated data may arrive as CR / U+2028 / U+2029, which CSS does not break on.
   const rulesText = portuguese?.oracle_text?.replace(/\r\n|\\n|[\r\u0085\u2028\u2029]/g, "\n");
   // Basic lands carry only their mana ability: show the symbol(s) large instead of text.
@@ -156,7 +157,7 @@ function ArtCropFace({
           )}
         </div>
         <div ref={textRef} aria-hidden className="pointer-events-none absolute inset-x-[8%] top-[57%] bottom-[13%] flex flex-col overflow-hidden font-serif text-stone-50 [text-shadow:0_1px_2px_black]">
-          {portuguese?.type_line && <div className="text-[calc(max(7px,6.6cqi)*var(--fit,1))] leading-tight font-bold">{portuguese.type_line}</div>}
+          {portuguese?.type_line && <div ref={typeLineRef} className="shrink-0 overflow-hidden whitespace-nowrap text-[calc(max(7px,6.6cqi)*var(--fit,1))] leading-tight font-bold">{portuguese.type_line}</div>}
           {landSymbols.length > 0 ? (
             <div className="flex flex-1 items-center justify-center gap-[2cqi]">
               {landSymbols.map((shard, index) => (
