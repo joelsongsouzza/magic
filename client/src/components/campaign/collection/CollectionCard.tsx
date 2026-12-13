@@ -9,6 +9,12 @@ import { WildcardIcon } from "../home/WildcardIcon";
 import styles from "./Collection.module.css";
 import { useCardPicture } from "./useCardPicture";
 
+/** The row's key is `SET:number`; the picture must be of exactly that edition's print, not any print sharing the name. */
+function printingOf(key: string): { setCode: string; collectorNumber: string } {
+  const [setCode = "", collectorNumber = ""] = key.split(":");
+  return { setCode, collectorNumber };
+}
+
 /**
  * One card of the Collection: its picture (or a text frame while it loads), the copies owned and, dimmed, the cards still missing.
  * Clicking opens the card large, with "buy with Wildcard" under it.
@@ -23,7 +29,7 @@ export function CollectionCard({
   onBuy: (row: CollectionRow) => Promise<boolean>;
 }) {
   const { t } = useTranslation("campaign");
-  const url = useCardPicture(row.name);
+  const url = useCardPicture(row.name, printingOf(row.key));
   const [zoomed, setZoomed] = useState(false);
   const have = row.normal + row.foil;
   const tier = rarityTier(row.rarity);
