@@ -114,13 +114,15 @@ function ArtCropFace({
   const textRef = useFitText<HTMLDivElement>([portuguese?.type_line, portuguese?.oracle_text]);
   const name = portuguese?.name ?? canonicalName;
   const nameRef = useFitLine<HTMLSpanElement>([name, showCost, face?.mana_cost]);
+  const typeLineRef = useFitLine<HTMLDivElement>([portuguese?.type_line]);
   // Line separators from translated data may arrive as CR / U+2028 / U+2029, which CSS does not break on.
   const rulesText = portuguese?.oracle_text?.replace(/\r\n|\\n|[\r\u0085\u2028\u2029]/g, "\n");
   // Basic lands carry only their mana ability: show the symbol(s) large instead of text.
   const isBasicLand = face?.card_types?.supertypes?.includes("Basic") && face.card_types.core_types.includes("Land");
-  const landSymbols = isBasicLand
-    ? [...(rulesText ?? "").matchAll(/\{([^{}]+)\}/g)].map((m) => m[1]).filter((shard) => shard !== "T")
-    : [];
+  // Translated printings of basic lands often carry just the bare color letter ("G") instead of "{T}: Add {G}", so accept both.
+  const bracedSymbols = [...(rulesText ?? "").matchAll(/\{([^{}]+)\}/g)].map((m) => m[1]).filter((shard) => shard !== "T");
+  const bareSymbols = [...(rulesText ?? "").matchAll(/(?:^|\s)([WUBRGC])(?=\s|$)/g)].map((m) => m[1]);
+  const landSymbols = isBasicLand ? (bracedSymbols.length > 0 ? bracedSymbols : bareSymbols) : [];
   const mana = face?.mana_cost ? manaCostToShards(face.mana_cost) : [];
   const pt = !otherFace && obj ? computePTDisplay(obj) : null;
   const power = pt?.power ?? face?.power;
@@ -155,9 +157,9 @@ function ArtCropFace({
           )}
         </div>
         <div ref={textRef} aria-hidden className="pointer-events-none absolute inset-x-[8%] top-[57%] bottom-[13%] flex flex-col overflow-hidden font-serif text-stone-50 [text-shadow:0_1px_2px_black]">
-          {portuguese?.type_line && <div className="text-[calc(max(7px,6.6cqi)*var(--fit,1))] leading-tight font-bold">{portuguese.type_line}</div>}
+          {portuguese?.type_line && <div ref={typeLineRef} className="shrink-0 overflow-hidden whitespace-nowrap text-[calc(max(7px,6.6cqi)*var(--fit,1))] leading-tight font-bold">{portuguese.type_line}</div>}
           {landSymbols.length > 0 ? (
-            <div className="flex flex-1 items-center justify-center gap-[2cqi]">
+            <div className="flex flex-1 items-center justify-center gap-[2cqi] pt-[10cqi]">
               {landSymbols.map((shard, index) => (
                 <ManaSymbol key={index} shard={shard} size="lg" className="!size-[22cqi]" />
               ))}
