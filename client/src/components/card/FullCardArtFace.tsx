@@ -159,7 +159,7 @@ function ArtCropFace({
         <div ref={textRef} aria-hidden className="pointer-events-none absolute inset-x-[8%] top-[57%] bottom-[13%] flex flex-col overflow-hidden font-serif text-stone-50 [text-shadow:0_1px_2px_black]">
           {portuguese?.type_line && <div ref={typeLineRef} className="shrink-0 overflow-hidden whitespace-nowrap text-[calc(max(7px,6.6cqi)*var(--fit,1))] leading-tight font-bold">{portuguese.type_line}</div>}
           {landSymbols.length > 0 ? (
-            <div className="flex flex-1 items-center justify-center gap-[2cqi]">
+            <div className="flex flex-1 items-center justify-center gap-[2cqi] pt-[10cqi]">
               {landSymbols.map((shard, index) => (
                 <ManaSymbol key={index} shard={shard} size="lg" className="!size-[22cqi]" />
               ))}
