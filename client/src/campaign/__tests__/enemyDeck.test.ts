@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { ENEMY_DECK } from "../config/campaignConfig";
-import { buildEnemyDeck, manaValueOf, type EnemyCardFacts, type EnemyFactsLookup } from "../core/enemyDeck";
+import * as boosters from "../core/boosters";
+import { buildEnemyDeck, drawEnemyDeck, scoreEnemyCard, manaValueOf, type EnemyCardFacts, type EnemyFactsLookup } from "../core/enemyDeck";
 import type { LimitedSetPool, Rarity, SheetCard } from "../core/limitedPool";
 
 const creature = (manaCost: string, power = 2, toughness = 2, keywords: string[] = []): EnemyCardFacts => ({
@@ -137,8 +138,7 @@ describe("buildEnemyDeck", () => {
 });
 
 describe("drawEnemyDeck", () => {
-  it("is deterministic per seed and returns a full deck from a known edition", async () => {
-    const { drawEnemyDeck } = await import("../core/enemyDeck");
+  it("is deterministic per seed and returns a full deck from a known edition", () => {
     const { pool, facts } = bigPool();
     const a = drawEnemyDeck(42, ["BIG"], { BIG: pool }, lookupOf(facts));
     const b = drawEnemyDeck(42, ["BIG"], { BIG: pool }, lookupOf(facts));
@@ -147,8 +147,7 @@ describe("drawEnemyDeck", () => {
     expect(a?.setCode).toBe("BIG");
   });
 
-  it("returns null when no edition has enough known cards", async () => {
-    const { drawEnemyDeck } = await import("../core/enemyDeck");
+  it("returns null when no edition has enough known cards", () => {
     const { pool } = bigPool();
     expect(drawEnemyDeck(1, ["BIG"], { BIG: pool }, () => null)).toBeNull();
     expect(drawEnemyDeck(1, ["NOPE"], { BIG: pool }, () => null)).toBeNull();
@@ -180,13 +179,86 @@ describe("Limited Expanded enemy", () => {
     expect(small.cards.length + Object.values(small.basics).reduce((t, n) => t + n, 0)).toBe(ENEMY_DECK.formats.limited.deckSize);
   });
 
-  it("draws a group for Expanded and a single edition for Limited", async () => {
-    const { drawEnemyDeck } = await import("../core/enemyDeck");
+  it("draws a group for Expanded and a single edition for Limited", () => {
     const { pools, facts } = twoSets();
     const byCode = { BIG: pools[0], BG2: pools[1] };
     // Neither code is in the group table, so each is a group of its own.
     expect(drawEnemyDeck(8, ["BIG", "BG2"], byCode, lookupOf(facts), "expanded")?.setCode).toMatch(/^(BIG|BG2)$/);
     const limited = drawEnemyDeck(8, ["BIG", "BG2"], byCode, lookupOf(facts));
     expect(limited?.cards).toHaveLength(ENEMY_DECK.formats.limited.spells);
+  });
+});
+
+describe("difficulty-aware sealed decks", () => {
+  it.each([
+    "Destroy target creature.",
+    "Exile target nonland permanent.",
+    "This spell deals 3 damage to any target.",
+    "Enchanted creature can't attack or block.",
+  ])("prefers common removal over a rare with no relevant abilities: %s", (oracleText) => {
+    expect(scoreEnemyCard("common", { ...spell("{1}{W}"), oracleText }))
+      .toBeGreaterThan(scoreEnemyCard("rare", spell("{2}")));
+  });
+
+  it("distinguishes interaction and card advantage from situational filler", () => {
+    const score = (oracleText: string) => scoreEnemyCard("common", { ...spell("{1}{U}"), oracleText });
+    for (const effect of ["Draw two cards.", "Counter target spell.", "Create two 1/1 white Soldier creature tokens."]) {
+      expect(score(effect)).toBeGreaterThan(score(""));
+    }
+    expect(score("You gain 4 life.")).toBeLessThan(score(""));
+    expect(score("Exile target creature you control, then return it to the battlefield.")).toBe(score(""));
+  });
+
+  it.each([
+    ["VeryEasy", 6], ["Easy", 6], ["Medium", 7], ["Hard", 9], ["VeryHard", 12],
+  ] as const)("opens the %s booster budget for one pool", (difficulty, packs) => {
+    const { pool, facts } = bigPool();
+    const open = vi.spyOn(boosters, "generateBooster");
+    try {
+      buildEnemyDeck(123, [pool], lookupOf(facts), "limited", difficulty);
+      expect(open).toHaveBeenCalledTimes(packs);
+    } finally {
+      open.mockRestore();
+    }
+  });
+
+  it("reserves early creatures even when all the rares cost four", () => {
+    const { pool, facts } = bigPool();
+    for (const name of facts.keys()) {
+      facts.set(name, name.startsWith("C") ? creature("{1}{G}", 1, 1) : creature("{3}{G}", 5, 5));
+    }
+    const deck = drawEnemyDeck(16, ["BIG"], { BIG: pool }, lookupOf(facts), "limited", "VeryHard");
+    expect(deck?.cards.filter((c) => c.rarity === "common").length).toBeGreaterThanOrEqual(7);
+  });
+
+  it("rejects full lists without an early game and sparse pools instead of padding with lands", () => {
+    const { pool } = bigPool();
+    expect(drawEnemyDeck(1, ["BIG"], { BIG: pool }, () => creature("{3}{R}"))).toBeNull();
+    expect(drawEnemyDeck(1, ["BIG"], { BIG: pool }, (name) => name.startsWith("R") ? creature("{R}") : null)).toBeNull();
+  });
+
+  it("compares three independent Medium pools and keeps the best, even with only one edition", () => {
+    const { pool } = bigPool();
+    const original = boosters.generateBooster;
+    let opened = 0;
+    const open = vi.spyOn(boosters, "generateBooster").mockImplementation((state, set) => {
+      const pack = original(state, set);
+      const index = Math.floor(opened++ / 7);
+      return { ...pack, value: pack.value.map((c) => ({ ...c, name: index + c.name })) };
+    });
+    try {
+      const result = drawEnemyDeck(42, ["BIG"], { BIG: pool }, (name) => {
+        if (name[0] !== "1") return creature("{1}{W}", 1, 1);
+        return name[1] === "U"
+          ? { ...spell("{W}"), oracleText: "Exile target creature." }
+          : creature("{1}{W}", 3, 3, ["Flying"]);
+      }, "limited", "Medium");
+      expect(opened).toBe(21);
+      expect(result?.cards).toHaveLength(23);
+      expect(result?.cards.every((c) => c.name.startsWith("1"))).toBe(true);
+      expect(result?.cards.filter((c) => c.name.startsWith("1U")).length).toBeGreaterThanOrEqual(3);
+    } finally {
+      open.mockRestore();
+    }
   });
 });

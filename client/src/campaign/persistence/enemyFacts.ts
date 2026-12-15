@@ -25,6 +25,7 @@ export async function loadEnemyFacts(): Promise<EnemyFactsLookup | null> {
       power: numeric(entry.power),
       toughness: numeric(entry.toughness),
       keywords: entry.keywords,
+      oracleText: entry.oracle_text ?? "",
     };
   };
 }

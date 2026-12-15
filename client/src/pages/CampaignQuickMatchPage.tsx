@@ -13,8 +13,8 @@ import { CampaignObjectivesResult } from "../campaign/CampaignObjectivesList";
 import { CampaignSpoilsPanel } from "../campaign/CampaignSpoilsPanel";
 import { DEFAULT_DECK_FORMAT } from "../campaign/config/campaignConfig";
 import { buildCatalog } from "../campaign/core/collection";
-import { deckIssues, type DeckFormat } from "../campaign/core/deck";
-import type { EnemyDeck } from "../campaign/core/enemyDeck";
+import { deckIssues } from "../campaign/core/deck";
+import { useCampaignEnemy } from "../campaign/useCampaignEnemy";
 import { difficultyMultiplier } from "../campaign/core/quickMatch";
 import { useCampaignStore } from "../campaign/store/campaignStore";
 import { useLimitedPools } from "../campaign/useLimitedPools";
@@ -34,9 +34,6 @@ export function CampaignQuickMatchPage() {
   const { pools } = useLimitedPools();
   const [deckId, setDeckId] = useState("");
   const [difficulty, setDifficulty] = useState<SelectableAiDifficulty | null>(null);
-  const [enemy, setEnemy] = useState<EnemyDeck | null>(null);
-  const [drawing, setDrawing] = useState(false);
-  const [enemyFailed, setEnemyFailed] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState(false);
   const [spoilNotice, setSpoilNotice] = useState<{ name: string; completed: readonly string[] } | null>(null);
@@ -61,29 +58,9 @@ export function CampaignQuickMatchPage() {
   const inProgress = save?.activeMatch ?? null;
   const canSetUp = !!save && !!pools && !inProgress && !resultId;
 
-  async function drawEnemy() {
-    setDrawing(true);
-    setEnemyFailed(false);
-    try {
-      const drawn = await useCampaignStore.getState().drawEnemy(id, chosenFormat);
-      setEnemy(drawn);
-      setEnemyFailed(drawn === null);
-    } catch (cause) {
-      console.error("[campaign] could not draw an enemy:", cause);
-      setEnemyFailed(true);
-    } finally {
-      setDrawing(false);
-    }
-  }
-
-  // An enemy is drawn as soon as the screen can show one, and again when the deck's format changes.
-  const [drawnFormat, setDrawnFormat] = useState<DeckFormat | null>(null);
-  useEffect(() => {
-    if (!canSetUp || playable.length === 0 || drawnFormat === chosenFormat) return;
-    setDrawnFormat(chosenFormat);
-    void drawEnemy();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per format
-  }, [canSetUp, drawnFormat, chosenFormat, playable.length]);
+  const { enemy, drawing, enemyFailed, drawEnemy } = useCampaignEnemy(
+    id, chosenFormat, chosenDifficulty, canSetUp && playable.length > 0,
+  );
 
   async function play() {
     if (!enemy || !chosenDeckId) return;
@@ -212,7 +189,7 @@ export function CampaignQuickMatchPage() {
                   ))}
                 </select>
               </section>
-              <EnemyPanel enemy={enemy} drawing={drawing} failed={enemyFailed} canDraw={playable.length > 0} canPlay={!!enemy && !!chosenDeckId} starting={starting} error={error} onDraw={() => void drawEnemy()} onPlay={() => void play()} />
+              <EnemyPanel enemy={enemy} drawing={drawing} failed={enemyFailed} canDraw={playable.length > 0} canPlay={!!enemy && !!chosenDeckId} starting={starting} error={error} onDraw={drawEnemy} onPlay={() => void play()} />
             </>
           )}
         </>
