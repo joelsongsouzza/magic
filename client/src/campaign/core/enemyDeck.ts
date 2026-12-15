@@ -1,8 +1,10 @@
+import { DEFAULT_AI_DIFFICULTY, type SelectableAiDifficulty } from "../../constants/ai";
 import { DECK_FORMAT_RULES, DEFAULT_DECK_FORMAT, ENEMY_DECK, type EnemyFormatRules } from "../config/campaignConfig";
 import { generateBooster, type BoosterCard } from "./boosters";
 import { baseKey } from "./cardKey";
 import { emptyBasics, suggestBasics, type BasicLandName, type DeckFormat } from "./deck";
 import { groupsOf } from "./editionGroups";
+import { enemyRoles } from "./enemyRoles";
 import type { LimitedSetPool, Rarity } from "./limitedPool";
 import { rarityTier } from "./rarity";
 import { pickOne, shuffle, type RngResult, type RngState } from "./rng";
@@ -26,6 +28,7 @@ export interface EnemyCardFacts {
   power: number | null;
   toughness: number | null;
   keywords: readonly string[];
+  oracleText?: string;
 }
 
 /** `null` when the card has no data; such cards never enter an enemy deck. */
@@ -78,12 +81,8 @@ function colorsOf(manaCost: string): Set<ColorLetter> {
 const isCreature = (facts: EnemyCardFacts) => /\bCreature\b/.test(facts.typeLine);
 const isLand = (facts: EnemyCardFacts) => /\bLand\b/.test(facts.typeLine);
 
-/**
- * Our own card-quality score (the repository has no draft ranking): rarity,
- * creature stats per mana, evasive/strong keywords, minus a penalty for
- * expensive spells. Higher is better.
- */
-export function scoreEnemyCard(rarity: Rarity, facts: EnemyCardFacts): number {
+/** Rarity is a prior. Interaction and efficient bodies can outrank unsupported rares. */
+export function scoreEnemyCard(rarity: Rarity, facts: EnemyCardFacts, roles = enemyRoles(facts.oracleText)): number {
   const mv = manaValueOf(facts.manaCost);
   let score = ENEMY_DECK.rarityScore[rarityTier(rarity)];
   if (isCreature(facts) && facts.power !== null && facts.toughness !== null) {
@@ -93,6 +92,9 @@ export function scoreEnemyCard(rarity: Rarity, facts: EnemyCardFacts): number {
   const wanted = ENEMY_DECK.keywords as readonly string[];
   score += facts.keywords.filter((keyword) => wanted.includes(keyword)).length * ENEMY_DECK.keywordBonus;
   score -= Math.max(0, mv - (ENEMY_DECK.expensiveFrom - 1)) * ENEMY_DECK.expensivePenalty;
+  for (const role of Object.keys(roles) as (keyof typeof roles)[]) {
+    if (roles[role]) score += ENEMY_DECK.roleBonus[role];
+  }
   return score;
 }
 
@@ -101,6 +103,7 @@ interface Candidate {
   mv: number;
   colors: Set<ColorLetter>;
   creature: boolean;
+  roles: ReturnType<typeof enemyRoles>;
   score: number;
 }
 
@@ -115,27 +118,78 @@ function eligibleFor(pair: readonly ColorLetter[], candidates: readonly Candidat
     .sort((a, b) => b.score - a.score);
 }
 
-/** Picks the spells of one pair: creatures up to the target, then the rest, honoring the expensive cap. */
-function composeSpells(eligible: readonly Candidate[], rules: EnemyFormatRules): Candidate[] {
+function targetsFor(format: DeckFormat, difficulty: SelectableAiDifficulty) {
+  const rules = ENEMY_DECK.formats[format];
+  const profile = ENEMY_DECK.profiles[difficulty];
+  const scale = (n: number) => Math.round(n * rules.deckSize / ENEMY_DECK.formats.limited.deckSize);
+  return {
+    ...rules,
+    boosters: scale(profile.boosters),
+    early: scale(profile.early),
+    removal: scale(profile.removal),
+    support: scale(ENEMY_DECK.supportTarget),
+    threats: scale(ENEMY_DECK.threatTarget),
+  };
+}
+
+type Targets = ReturnType<typeof targetsFor>;
+const earlyBody = (c: Candidate) => c.creature && c.mv > 0 && c.mv <= ENEMY_DECK.earlyMax;
+const support = (c: Candidate) => c.roles.advantage || c.roles.tokens;
+const threat = (c: Candidate) => c.creature && (c.mv >= ENEMY_DECK.expensiveFrom || c.roles.tokens);
+
+/** Reserve curve slots before filling by quality. A creature can satisfy several roles. */
+function composeSpells(eligible: readonly Candidate[], rules: Targets): Candidate[] {
   const chosen = new Set<Candidate>();
   let expensive = 0;
-  const take = (list: readonly Candidate[], limit: number, honorCap: boolean) => {
-    for (const candidate of list) {
-      if (chosen.size >= limit) return;
-      if (chosen.has(candidate)) continue;
-      const costly = candidate.mv >= ENEMY_DECK.expensiveFrom;
-      if (honorCap && costly && expensive >= rules.expensiveCap) continue;
-      chosen.add(candidate);
-      if (costly) expensive += 1;
+  function take(matches: (c: Candidate) => boolean, target: number) {
+    let missing = target - [...chosen].filter(matches).length;
+    for (const c of eligible) {
+      if (missing <= 0 || chosen.size === rules.spells) break;
+      if (chosen.has(c) || !matches(c)) continue;
+      const costly = c.mv >= ENEMY_DECK.expensiveFrom;
+      if (costly && expensive >= rules.expensiveCap) continue;
+      chosen.add(c);
+      if (costly) expensive++;
+      missing--;
     }
-  };
-  const creatures = eligible.filter((candidate) => candidate.creature);
-  const others = eligible.filter((candidate) => !candidate.creature);
-  take(creatures, rules.creatureTarget, true);
-  take(others, rules.spells, true);
-  take(creatures, rules.spells, true);
-  take(eligible, rules.spells, false);
-  return eligible.filter((candidate) => chosen.has(candidate));
+  }
+  take(earlyBody, rules.early);
+  take((c) => c.creature && c.mv === 3, rules.threes);
+  take((c) => c.creature && c.mv === 4, rules.fours);
+  take((c) => c.creature, rules.creatureTarget);
+  take((c) => c.roles.removal, rules.removal);
+  take(support, rules.support);
+  if ([...chosen].some((c) => c.roles.tokens)) take((c) => c.roles.teamPump, 1);
+  take((c) => !c.creature, rules.spells - rules.creatureTarget);
+  take(() => true, rules.spells);
+  return [...chosen];
+}
+
+/** Score the actual list, including the source split for early plays. */
+function evaluate(spells: Candidate[], basics: EnemyDeck["basics"], rules: Targets) {
+  const count = (matches: (c: Candidate) => boolean) => spells.filter(matches).length;
+  const creatures = count((c) => c.creature);
+  const early = count(earlyBody);
+  const playable = spells.length === rules.spells && creatures >= rules.minCreatures && early >= rules.minEarly;
+  const curve = Math.min(early, rules.early)
+    + Math.min(count((c) => c.creature && c.mv === 3), rules.threes)
+    + Math.min(count((c) => c.creature && c.mv === 4), rules.fours);
+  const interaction = spells.reduce((n, c) => n + (c.roles.removal ? 1 : c.roles.interaction ? ENEMY_DECK.secondaryInteractionWeight : 0), 0);
+  const tokenPairs = Math.min(count((c) => c.roles.tokens), count((c) => c.roles.teamPump));
+  const quality = spells.reduce((n, c) => n + c.score, 0) + tokenPairs * ENEMY_DECK.tokenSynergyBonus;
+  const sources = (rules.deckSize - rules.spells) / 2;
+  const mana = spells.filter(earlyBody).reduce((sum, c) =>
+    sum + Math.min(1, ...[...c.colors].map((color) => basics[COLOR_TO_BASIC[color]] / sources)), 0);
+  const w = ENEMY_DECK.qualityWeights;
+  const ratio = (n: number, target: number) => Math.max(0, Math.min(1, n / target));
+  const score = w.cards * ratio(quality, rules.spells * ENEMY_DECK.qualityPerCard)
+    + w.curve * ratio(curve, rules.early + rules.threes + rules.fours)
+    + w.interaction * ratio(interaction, rules.removal)
+    + w.creatures * ratio(creatures, rules.creatureTarget)
+    + w.support * ratio(count(support), rules.support)
+    + w.mana * ratio(mana, Math.max(early, 1))
+    + w.threats * ratio(count(threat), rules.threats);
+  return { playable, score };
 }
 
 /** Basic lands that bring `spells` spells up to the deck size, split by the colored mana the spells use. */
@@ -170,20 +224,19 @@ function basicsFor(
   return { ...basics, [largest]: basics[largest] + missing };
 }
 
-/**
- * Builds the enemy's sealed deck from the editions of one pool (reference spec, section 11): opens
- * the format's number of normal boosters (round-robin over `pools`, so a group of editions is
- * shared out evenly), keeps the two-color pair whose best spells score highest, composes its
- * spells (about 15 creatures per 23, few expensive ones) and completes the deck with basic lands.
- * Deterministic: the same state and pools always give the same deck.
- */
-export function buildEnemyDeck(
+interface EvaluatedDeck {
+  deck: EnemyDeck;
+  playable: boolean;
+  score: number;
+}
+
+/** Open one independent sealed pool and compare all ten completed lists. */
+function buildCandidate(
   state: RngState,
   pools: readonly LimitedSetPool[],
   lookup: EnemyFactsLookup,
-  format: DeckFormat = DEFAULT_DECK_FORMAT,
-): RngResult<EnemyDeck> {
-  const rules = ENEMY_DECK.formats[format];
+  rules: Targets,
+): RngResult<EvaluatedDeck> {
   let current = state;
   const opened: BoosterCard[] = [];
   for (let n = 0; n < rules.boosters; n += 1) {
@@ -200,12 +253,14 @@ export function buildEnemyDeck(
     const found = lookup(card.name);
     if (!found || isLand(found)) continue;
     facts.set(card.name, found);
+    const roles = enemyRoles(found.oracleText);
     candidates.push({
       card,
       mv: manaValueOf(found.manaCost),
       colors: colorsOf(found.manaCost),
       creature: isCreature(found),
-      score: scoreEnemyCard(card.rarity, found),
+      roles,
+      score: scoreEnemyCard(card.rarity, found, roles),
     });
   }
 
@@ -213,51 +268,73 @@ export function buildEnemyDeck(
   const shuffled = shuffle(current, candidates);
   current = shuffled.state;
 
-  let best: { pair: readonly [ColorLetter, ColorLetter]; eligible: Candidate[]; value: number } | null = null;
+  let best: EvaluatedDeck | undefined;
   for (const pair of colorPairs()) {
-    const eligible = eligibleFor(pair, shuffled.value);
-    const value = eligible.slice(0, rules.spells).reduce((total, candidate) => total + candidate.score, 0);
-    if (best === null || value > best.value) best = { pair, eligible, value };
+    const spells = composeSpells(eligibleFor(pair, shuffled.value), rules);
+    const basics = basicsFor(spells, facts, pair, rules);
+    const { playable, score } = evaluate(spells, basics, rules);
+    if (best?.playable && !playable) continue;
+    if (best?.playable === playable && best.score >= score) continue;
+    best = {
+      playable, score,
+      deck: {
+        setCode: pools.map((pool) => pool.code).join("+"),
+        colors: pair,
+        cards: spells.map(({ card }) => ({ key: baseKey(card.key), name: card.name, rarity: card.rarity })),
+        basics,
+      },
+    };
   }
-  // `colorPairs()` is never empty, so `best` is set.
-  const chosen = best as NonNullable<typeof best>;
-  const spells = composeSpells(chosen.eligible, rules);
-
-  return {
-    value: {
-      setCode: pools.map((pool) => pool.code).join("+"),
-      colors: chosen.pair,
-      cards: spells.map(({ card }) => ({ key: baseKey(card.key), name: card.name, rarity: card.rarity })),
-      basics: basicsFor(spells, facts, chosen.pair, rules),
-    },
-    state: current,
-  };
+  if (!best) throw new Error("No color pairs configured");
+  return { value: best, state: current };
 }
 
-/**
- * Draws the enemy for a match: picks an edition (Limited) or a group of editions (Limited Expanded)
- * at random from `editionCodes` and builds its sealed deck; one whose cards are mostly unknown to
- * `lookup` (fewer spells than the format's `minSpells`) is skipped and the next draw is tried.
- * `null` when nothing yields a playable deck.
- */
+/** Single-pool preview. Unlike drawEnemyDeck this can return a partial list for small pools. */
+export function buildEnemyDeck(
+  state: RngState,
+  pools: readonly LimitedSetPool[],
+  lookup: EnemyFactsLookup,
+  format: DeckFormat = DEFAULT_DECK_FORMAT,
+  difficulty: SelectableAiDifficulty = DEFAULT_AI_DIFFICULTY,
+): RngResult<EnemyDeck> {
+  const built = buildCandidate(state, pools, lookup, targetsFor(format, difficulty));
+  return { value: built.value.deck, state: built.state };
+}
+
+/** Keep the strongest playable candidate. Retry invalid pools within a fixed budget.
+ * The quality goal is soft: sparse editions and older catalogs must remain playable. */
 export function drawEnemyDeck(
   seed: number,
   editionCodes: readonly string[],
   pools: Readonly<Record<string, LimitedSetPool>>,
   lookup: EnemyFactsLookup,
   format: DeckFormat = DEFAULT_DECK_FORMAT,
-  attempts = 8,
+  difficulty: SelectableAiDifficulty = DEFAULT_AI_DIFFICULTY,
 ): EnemyDeck | null {
   const usable = editionCodes.filter((code) => pools[code]);
   const choices: (readonly string[])[] =
     DECK_FORMAT_RULES[format].scope === "group" ? groupsOf(usable).map((group) => group.editions) : usable.map((code) => [code]);
+  if (!choices.length) return null;
+  const rules = targetsFor(format, difficulty);
+  const profile = ENEMY_DECK.profiles[difficulty];
   let state: RngState = seed;
-  for (let n = 0; n < Math.min(attempts, choices.length * 2); n += 1) {
+  let best: EvaluatedDeck | null = null;
+  let valid = 0;
+  // Legacy catalogs cannot earn the points for text-based roles.
+  let hasText = false;
+  const readFacts: EnemyFactsLookup = (name) => {
+    const facts = lookup(name);
+    if (facts?.oracleText) hasText = true;
+    return facts;
+  };
+  for (let n = 0; n < profile.candidates + ENEMY_DECK.retries; n++) {
     const pick = pickOne(state, choices);
-    state = pick.state;
-    const built = buildEnemyDeck(state, pick.value.map((code) => pools[code]), lookup, format);
+    const built = buildCandidate(pick.state, pick.value.map((code) => pools[code]), readFacts, rules);
     state = built.state;
-    if (built.value.cards.length >= ENEMY_DECK.formats[format].minSpells) return built.value;
+    if (!built.value.playable) continue;
+    valid++;
+    if (!best || built.value.score > best.score) best = built.value;
+    if (valid >= profile.candidates && (!hasText || best.score >= profile.quality)) break;
   }
-  return null;
+  return best?.deck ?? null;
 }

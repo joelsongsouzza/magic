@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 
@@ -11,8 +11,8 @@ import { saveActiveGame, useGameStore } from "../stores/gameStore";
 import { FORMAT_DEFAULTS } from "../stores/multiplayerStore";
 import { DEFAULT_DECK_FORMAT } from "../campaign/config/campaignConfig";
 import { buildCatalog } from "../campaign/core/collection";
-import { deckIssues, type DeckFormat } from "../campaign/core/deck";
-import type { EnemyDeck } from "../campaign/core/enemyDeck";
+import { deckIssues } from "../campaign/core/deck";
+import { useCampaignEnemy } from "../campaign/useCampaignEnemy";
 import { useCampaignStore } from "../campaign/store/campaignStore";
 import { useLimitedPools } from "../campaign/useLimitedPools";
 
@@ -29,9 +29,6 @@ export function CampaignTrainingPage() {
   const { pools } = useLimitedPools();
   const [deckId, setDeckId] = useState("");
   const [difficulty, setDifficulty] = useState<SelectableAiDifficulty>(DEFAULT_AI_DIFFICULTY);
-  const [enemy, setEnemy] = useState<EnemyDeck | null>(null);
-  const [drawing, setDrawing] = useState(false);
-  const [enemyFailed, setEnemyFailed] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState(false);
 
@@ -45,29 +42,9 @@ export function CampaignTrainingPage() {
   const chosenFormat = playable.find((d) => d.id === chosenDeckId)?.format ?? DEFAULT_DECK_FORMAT;
   const canSetUp = !!save && !!pools;
 
-  async function drawEnemy() {
-    setDrawing(true);
-    setEnemyFailed(false);
-    try {
-      const drawn = await useCampaignStore.getState().drawEnemy(id, chosenFormat);
-      setEnemy(drawn);
-      setEnemyFailed(drawn === null);
-    } catch (cause) {
-      console.error("[campaign] could not draw an enemy:", cause);
-      setEnemyFailed(true);
-    } finally {
-      setDrawing(false);
-    }
-  }
-
-  // An enemy is drawn as soon as the screen can show one, and again when the deck's format changes.
-  const [drawnFormat, setDrawnFormat] = useState<DeckFormat | null>(null);
-  useEffect(() => {
-    if (!canSetUp || playable.length === 0 || drawnFormat === chosenFormat) return;
-    setDrawnFormat(chosenFormat);
-    void drawEnemy();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per format
-  }, [canSetUp, drawnFormat, chosenFormat, playable.length]);
+  const { enemy, drawing, enemyFailed, drawEnemy } = useCampaignEnemy(
+    id, chosenFormat, difficulty, canSetUp && playable.length > 0,
+  );
 
   async function play() {
     if (!enemy || !chosenDeckId) return;
@@ -116,7 +93,7 @@ export function CampaignTrainingPage() {
                 </select>
                 <p className={playStyles.muted} style={{ marginTop: 12 }}>{t("training.worthNothing")}</p>
               </section>
-              <EnemyPanel enemy={enemy} drawing={drawing} failed={enemyFailed} canDraw={playable.length > 0} canPlay={!!enemy && !!chosenDeckId} starting={starting} error={error} onDraw={() => void drawEnemy()} onPlay={() => void play()} />
+              <EnemyPanel enemy={enemy} drawing={drawing} failed={enemyFailed} canDraw={playable.length > 0} canPlay={!!enemy && !!chosenDeckId} starting={starting} error={error} onDraw={drawEnemy} onPlay={() => void play()} />
             </>
           )}
         </>

@@ -60,10 +60,10 @@ export interface CampaignStoreState {
   saveDeck: (id: string, deck: CampaignDeck) => Promise<boolean>;
   removeDeck: (id: string, deckId: string) => Promise<void>;
   /**
-   * Draws the next enemy for a match of `format` (Limited by default; advances the save's enemy counter, so "draw another"
+   * Draws the next enemy for the selected format and difficulty (advances the save's enemy counter, so "draw another"
    * gives a new one). `null` when card data is missing or no edition yields a playable deck.
    */
-  drawEnemy: (id: string, format?: DeckFormat) => Promise<EnemyDeck | null>;
+  drawEnemy: (id: string, format: DeckFormat, difficulty: SelectableAiDifficulty) => Promise<EnemyDeck | null>;
   /**
    * Writes the match in progress and returns what the game needs to start. Persisted BEFORE the
    * game begins. `null` for an unknown campaign, a match already in progress, or a deck that
@@ -283,13 +283,13 @@ export const useCampaignStore = create<CampaignStoreState>((set, get) => {
     await commitSave(save, deleteDeck(save, deckId, new Date().toISOString()));
   },
 
-  async drawEnemy(id, format) {
-    const save = get().saves.find((s) => s.id === id);
-    if (!save) return null;
+  async drawEnemy(id, format, difficulty) {
     const [pools, facts] = await Promise.all([loadLimitedPools(), loadEnemyFacts()]);
     if (!facts) return null;
+    const save = get().saves.find((s) => s.id === id);
+    if (!save) return null;
     const drawn = drawEnemySeed(save);
-    const enemy = drawEnemyDeck(drawn.seed, boosterEditions(pools).map((e) => e.code), pools, facts, format);
+    const enemy = drawEnemyDeck(drawn.seed, boosterEditions(pools).map((e) => e.code), pools, facts, format, difficulty);
     await commitSave(save, { ...drawn.save, updatedAt: new Date().toISOString() });
     return enemy;
   },
@@ -376,14 +376,18 @@ export const useCampaignStore = create<CampaignStoreState>((set, get) => {
     const catalog = catalogFor(pools);
     if (deckIssues(deck, save.inventory, catalog).length > 0) return null;
     // The rival's deck depends only on (save, tournament, round), so a retry meets the same one.
-    const enemy = drawEnemyDeck(hashSeed(`${save.id}:tournament:${tournament.number}:round:${round}`), boosterEditions(pools).map((e) => e.code), pools, facts, tournament.format);
+    const difficulty = TOURNAMENTS[tournament.tier].difficulty;
+    const enemy = drawEnemyDeck(
+      hashSeed(`${save.id}:tournament:${tournament.number}:round:${round}`),
+      boosterEditions(pools).map((e) => e.code), pools, facts, tournament.format, difficulty,
+    );
     if (!enemy) return null;
     const now = new Date().toISOString();
     const matchId = crypto.randomUUID();
     const next = startTournamentMatch(save, { id: matchId, startedAt: now, enemy });
     if (!next) return null;
     await commitSave(save, { ...next, updatedAt: now });
-    return { ...buildCampaignLaunch({ saveId: id, matchId, difficulty: TOURNAMENTS[tournament.tier].difficulty, deck, enemy, catalog }), tournament: true };
+    return { ...buildCampaignLaunch({ saveId: id, matchId, difficulty, deck, enemy, catalog }), tournament: true };
   },
 
   async closeTournament(id) {

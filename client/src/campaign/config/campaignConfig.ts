@@ -145,29 +145,42 @@ export const EDITION_COMPLETE_REWARD = { gold: 600, boosters: 3 } as const;
 
 /** What the enemy builder needs per format. `expensiveCap` is the most spells of mana value 5 or more. */
 export interface EnemyFormatRules {
-  boosters: number;
   spells: number;
   deckSize: number;
   creatureTarget: number;
   expensiveCap: number;
-  /** An enemy with fewer spells than this is not worth fielding. */
-  minSpells: number;
+  minCreatures: number;
+  minEarly: number;
+  threes: number;
+  fours: number;
 }
 
-/**
- * Enemy sealed deck: opens normal boosters (never a god pack), keeps the best two-color pair and
- * builds spells + basic lands up to the deck size of the format (Limited: 6 boosters, 23 spells, 40
- * cards; Expanded: 9 boosters from the group, 36 spells, 60 cards). The card-quality weights are our
- * own (the repository has no draft ranking data; reference spec, section 18).
- */
+/** Targets are soft. Only complete decks with a playable creature base can enter a match. */
 export const ENEMY_DECK = {
   formats: {
-    limited: { boosters: 6, spells: 23, deckSize: 40, creatureTarget: 15, expensiveCap: 4, minSpells: 15 },
-    expanded: { boosters: 9, spells: 36, deckSize: 60, creatureTarget: 23, expensiveCap: 6, minSpells: 23 },
+    limited: { spells: 23, deckSize: 40, creatureTarget: 15, expensiveCap: 4, minCreatures: 12, minEarly: 3, threes: 4, fours: 3 },
+    expanded: { spells: 36, deckSize: 60, creatureTarget: 23, expensiveCap: 6, minCreatures: 18, minEarly: 5, threes: 6, fours: 5 },
   } as const satisfies Record<keyof typeof DECK_FORMAT_RULES, EnemyFormatRules>,
+  // Expanded scales the Limited booster budget and role targets by deck size.
+  profiles: {
+    VeryEasy: { boosters: 6, candidates: 1, early: 4, removal: 1, quality: 40 },
+    Easy:     { boosters: 6, candidates: 1, early: 5, removal: 2, quality: 50 },
+    Medium:   { boosters: 7, candidates: 3, early: 6, removal: 3, quality: 60 },
+    Hard:     { boosters: 9, candidates: 5, early: 6, removal: 4, quality: 70 },
+    VeryHard: { boosters: 12, candidates: 8, early: 7, removal: 5, quality: 80 },
+  } as const satisfies Record<SelectableAiDifficulty, Record<"boosters" | "candidates" | "early" | "removal" | "quality", number>>,
+  retries: 8,
+  tokenSynergyBonus: 1,
+  secondaryInteractionWeight: 0.5,
+  roleBonus: { removal: 4, interaction: 2, advantage: 1.5, tokens: 1.5, trick: 0.5, teamPump: 0.5, narrow: -2 },
+  qualityWeights: { cards: 20, curve: 20, interaction: 20, creatures: 15, support: 10, mana: 10, threats: 5 },
+  qualityPerCard: 3,
+  supportTarget: 2,
+  threatTarget: 2,
+  earlyMax: 2,
   /** Spells of mana value from this up count as expensive (see `expensiveCap`). */
   expensiveFrom: 5,
-  rarityScore: { common: 1, uncommon: 2, rare: 4, mythic: 5 },
+  rarityScore: { common: 1, uncommon: 1.4, rare: 2, mythic: 2.5 },
   /** Score per point of (power + toughness) per mana spent, capped. */
   statsPerManaWeight: 0.5,
   statsPerManaCap: 3,
