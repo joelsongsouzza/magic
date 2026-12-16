@@ -181,8 +181,11 @@ function colorRank(colors: readonly string[]): number {
   return FILTER_COLORS.indexOf(colors[0] as FilterColor);
 }
 
+/** The part of a card the sort keys read: its printing key, name and rarity. */
+export type SortableCard = Pick<OwnedCard, "key" | "name" | "rarity">;
+
 /** The value a card is sorted by; `null` (unknown, or not applicable like power on a spell) always sorts last. */
-function sortValue(card: OwnedCard, facts: CardFilterFacts | null, key: SortKey): number | string | null {
+function sortValue(card: SortableCard, facts: CardFilterFacts | null, key: SortKey): number | string | null {
   switch (key) {
     case "name":
       return card.name;
@@ -222,17 +225,26 @@ export function filterDeckCards(
     rows.push({ card, facts });
   }
 
-  const sign = filter.direction === "asc" ? 1 : -1;
-  rows.sort((a, b) => {
-    const left = sortValue(a.card, a.facts, filter.sort);
-    const right = sortValue(b.card, b.facts, filter.sort);
-    if (left === null && right !== null) return 1;
-    if (right === null && left !== null) return -1;
-    let order = 0;
-    if (left !== null && right !== null) {
-      order = typeof left === "string" ? left.localeCompare(String(right)) : left - Number(right);
-    }
-    return order * sign || a.card.name.localeCompare(b.card.name) || a.card.key.localeCompare(b.card.key);
-  });
+  rows.sort((a, b) => compareCards(a.card, a.facts, b.card, b.facts, filter.sort, filter.direction));
   return rows.map((row) => row.card);
+}
+
+/** Orders two cards by a sort key; cards without a value for it (power on a spell) go last, ties fall back to the name. */
+export function compareCards(
+  a: SortableCard,
+  aFacts: CardFilterFacts | null,
+  b: SortableCard,
+  bFacts: CardFilterFacts | null,
+  sort: SortKey,
+  direction: SortDirection,
+): number {
+  const left = sortValue(a, aFacts, sort);
+  const right = sortValue(b, bFacts, sort);
+  if (left === null && right !== null) return 1;
+  if (right === null && left !== null) return -1;
+  let order = 0;
+  if (left !== null && right !== null) {
+    order = typeof left === "string" ? left.localeCompare(String(right)) : left - Number(right);
+  }
+  return order * (direction === "asc" ? 1 : -1) || a.name.localeCompare(b.name) || a.key.localeCompare(b.key);
 }

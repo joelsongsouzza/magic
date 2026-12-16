@@ -283,6 +283,18 @@
       "newCategory": "New category name",
       "addCategory": "Add category",
       "addPresets": "Add suggested categories",
+      "sortLabel": "Sort by",
+      "sortDirection": "Reverse the order (ascending or descending)",
+      "sortApply": "Sort categories",
+      "sorted": "Cards sorted by {{by}}.",
+      "sortKeys": {
+        "name": "Name",
+        "manaValue": "Mana value",
+        "power": "Power",
+        "toughness": "Toughness",
+        "rarity": "Rarity",
+        "color": "Color"
+      },
       "presets": {
         "creatures": "Creatures",
         "removal": "Removal",
