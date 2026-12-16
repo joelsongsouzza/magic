@@ -11,6 +11,7 @@ import {
   type PlayerId,
   type TokenImageRef,
   persistedGameStateView,
+  type PersistedGameState,
 } from "../adapter/types";
 import { AdapterError, AdapterErrorCode } from "../adapter/types";
 import { P2PHostAdapter, P2PGuestAdapter } from "../adapter/p2p-adapter";
@@ -47,6 +48,7 @@ import { pickRandomDeckCandidate } from "../services/randomDeckSelection";
 import { withCatalogSavedNames } from "../services/randomPoolSelection";
 import { cedhSeatProblem, pickAiSeatDecks, resolveRandomDrawPool } from "../services/aiRandomPool";
 import { resolveLocalAiSeatPlan, type LocalAiSeatPlan } from "../services/localAiSeatPlan";
+import { adoptLoadedReturnMode, priorityModeAtLoadStart } from "../stores/loadedReturnMode";
 import { AI_DECK_RANDOM, usePreferencesStore } from "../stores/preferencesStore";
 import { CEDH_DIFFICULTY, effectiveAiDifficulty } from "../services/cedhLock";
 import { createGameLoopController } from "../game/controllers/gameLoopController";
@@ -55,6 +57,7 @@ import { resyncFromAdapterSafely } from "../game/staleStateWatchdog";
 import { debugLog } from "../game/debugLog";
 import { clearPromptOverlayState } from "../game/sessionCleanup";
 import { useGameplayPreferencesSync } from "../hooks/useGameplayPreferencesSync";
+import { getPlayerId } from "../hooks/usePlayerId";
 import { hostRoom, joinRoom } from "../network/connection";
 import type { BrokerClient } from "../services/brokerClient";
 import { loadP2PSession } from "../services/p2pSession";
@@ -77,12 +80,15 @@ import { emptySeatDeck, pileSeatDeck, pileSourceFromParam, type PileSource } fro
 import { consumeRecentAutoUpdateMarker } from "../pwa/updateMarker";
 import { inspectActiveQuickDraftLifecycle, loadDraftRun } from "../services/quickDraftPersistence";
 import {
+  CheckpointHistoryUnavailable,
+  GameDiscarded,
   clearFullTerminalCleanupStrict,
   clearGameStrict,
   clearNativeSoloSession,
   clearOnlineSession,
   loadFullTerminalCleanupStrict,
   loadGameStrict,
+  loadP2PHostSessionStrict,
   markNativeSoloSessionTerminal,
   type NativeSoloSessionIdentity,
 } from "../services/gamePersistence";
@@ -101,10 +107,8 @@ import { NativeEngineSocket } from "../services/nativeEngineSocket";
 import {
   clearGame,
   clearActiveGame,
-  clearP2PHostSession,
   loadActiveGame,
   loadGame,
-  loadP2PHostSession,
   hasLocalInstallation,
   retireLocalInstallation,
   nextGameSessionGeneration,
@@ -115,7 +119,7 @@ import {
 import { currentEngineClaim } from "../stores/engineRecoveryGate";
 import type { AISeatBinding } from "../game/controllers/aiController";
 import { useMultiplayerStore } from "../stores/multiplayerStore";
-import { useMultiplayerDraftStore } from "../stores/multiplayerDraftStore";
+import { useMultiplayerDraftStore, type DraftMatchPodReturn } from "../stores/multiplayerDraftStore";
 import { isCoherentUnresolvedDraftStage, matchPayload } from "../stores/draftStore";
 import {
   TURTLE_TEAMUP_SURVIVOR_IDENTITIES,
@@ -296,7 +300,24 @@ function setupHordeAvatars(
 }
 
 function setupDraftMatchAvatars(seed: string) {
-  const { matchPairing, commanderLaunch, commanderSeat } = useMultiplayerDraftStore.getState();
+  const { matchPairing, commanderLaunch, commanderSeat, transport, nativeMatchSeat } = useMultiplayerDraftStore.getState();
+
+  // A native seat's game is seated only from the match the server announced
+  // and started for it, and only for that match's game: the seats are the
+  // server's `your_player` and `opponent_player`, never the 1v1 derivation
+  // below. A native session with no binding for this game writes nothing (as
+  // the Commander branch: a missing seat is never 0).
+  if (transport === "native") {
+    if (nativeMatchSeat?.gameId === seed) {
+      writeOneVsOneDraftMatchSeats(
+        seed,
+        nativeMatchSeat.yourPlayer,
+        nativeMatchSeat.opponentPlayer,
+        nativeMatchSeat.opponentName,
+      );
+    }
+    return;
+  }
 
   // CR 903.13a: a Commander pod launches ONE shared N-seat game, so none of the
   // pairwise derivation below applies — `matchPairing` is null by design and
@@ -324,23 +345,42 @@ function setupDraftMatchAvatars(seed: string) {
     return;
   }
 
+  // A P2P pod's match game has two players, 0 and 1, and this client knows
+  // its own from its pairing: the opponent is the other one.
+  const localPlayerId = matchPairing?.type === "HumanGuest" ? 1 : 0;
+  const opponentName = matchPairing
+    ? matchPairing.type === "Bot"
+      ? matchPairing.botName
+      : matchPairing.opponentName
+    : null;
+  writeOneVsOneDraftMatchSeats(seed, localPlayerId, localPlayerId === 0 ? 1 : 0, opponentName);
+}
+
+/**
+ * The seat, names and avatars of a 1v1 draft-match game: this client plays
+ * `localPlayerId`, its opponent `opponentPlayerId` (each as the caller's
+ * authority assigned them), named `knownOpponentName` (a seeded random name
+ * when none is known).
+ */
+function writeOneVsOneDraftMatchSeats(
+  seed: string,
+  localPlayerId: number,
+  opponentPlayerId: number,
+  knownOpponentName: string | null,
+) {
   const randomAvatars = assignRandomAvatars(2, seed);
   const names = new Map<number, string>();
 
-  const localPlayerId = matchPairing?.type === "HumanGuest" ? 1 : 0;
-  const opponentPlayerId = localPlayerId === 0 ? 1 : 0;
-  let opponentName = randomAvatars[1]?.name ?? "Opponent";
-  if (matchPairing) {
-    opponentName = matchPairing.type === "Bot"
-      ? matchPairing.botName
-      : matchPairing.opponentName;
-  }
+  const opponentName = knownOpponentName ?? randomAvatars[1]?.name ?? "Opponent";
   names.set(localPlayerId, "You");
   names.set(opponentPlayerId, opponentName);
 
   const avatarCards = new Map<number, string | undefined>([
     [localPlayerId, randomAvatars[localPlayerId]?.cardName ?? randomAvatars[0]?.cardName],
-    [opponentPlayerId, avatarCardNameForName(opponentName) ?? randomAvatars[opponentPlayerId]?.cardName],
+    [
+      opponentPlayerId,
+      avatarCardNameForName(opponentName) ?? randomAvatars[opponentPlayerId]?.cardName ?? randomAvatars[1]?.cardName,
+    ],
   ]);
   const playerAvatars = new Map<number, PlayerAvatarIdentity>();
   for (const [playerId, cardName] of avatarCards) {
@@ -478,6 +518,7 @@ function saveWasmAiResumePointer(
   fallbackDifficulty: string | undefined,
   playerCount: number | undefined,
   formatConfig: FormatConfig | undefined,
+  pile: string | undefined,
 ): void {
   // A start flow that already wrote this game's seat snapshot (Host Game's
   // all-AI path) owns the per-seat difficulty and deck: keep it rather than
@@ -490,6 +531,7 @@ function saveWasmAiResumePointer(
       difficulty: existing.aiSeats[0].difficulty,
       aiSeats: existing.aiSeats,
       formatConfig: existing.formatConfig ?? formatConfig,
+      pile,
     });
     return;
   }
@@ -508,6 +550,7 @@ function saveWasmAiResumePointer(
     difficulty: seats[0]?.difficulty ?? fallbackDifficulty ?? "Medium",
     aiSeats: seats,
     formatConfig,
+    pile,
   });
 }
 
@@ -850,6 +893,8 @@ export interface GameProviderProps {
   serverUrl?: string;
   /** The saved-deck name the host picked as a `HostPile` format's pile; absent = the default pile. */
   pile?: string;
+  /** Only the Start Match push that allocated this ID, never reload or Back. */
+  freshAiLaunch?: boolean;
   launchDeck?: LaunchDeckSnapshot;
   jumpstart?: JumpstartSelection;
   /** Campaign quick match launch (`source=campaign`): the two decks, already built. */
@@ -863,6 +908,7 @@ export interface GameProviderProps {
    *  cEDH table — lets callers show a typed modal rather than matching by
    *  string substring on the error message. */
   onNoDeck?: (reason?: string, bracketViolation?: boolean) => void;
+  onDraftMatchReturn?: (outcome: DraftMatchPodReturn) => void;
   /** Called when a saved game could not be resumed and a fresh game was started instead. */
   onResumeReset?: (reason: string) => void;
   children: ReactNode;
@@ -886,11 +932,13 @@ export function GameProvider({
   launchDeck,
   jumpstart,
   campaign,
+  freshAiLaunch = false,
   onWsEvent,
   onP2PEvent,
   onReady,
   onCardDataMissing,
   onNoDeck,
+  onDraftMatchReturn,
   onResumeReset,
   children,
 }: GameProviderProps) {
@@ -907,6 +955,7 @@ export function GameProvider({
   const onReadyRef = useRef(onReady);
   const onCardDataMissingRef = useRef(onCardDataMissing);
   const onNoDeckRef = useRef(onNoDeck);
+  const onDraftMatchReturnRef = useRef(onDraftMatchReturn);
   const onResumeResetRef = useRef(onResumeReset);
   // `t` is referenced inside the game-setup effect. Keep it in a ref (like the
   // callback props above) so the effect dep array stays free of it — a language
@@ -917,6 +966,7 @@ export function GameProvider({
   onReadyRef.current = onReady;
   onCardDataMissingRef.current = onCardDataMissing;
   onNoDeckRef.current = onNoDeck;
+  onDraftMatchReturnRef.current = onDraftMatchReturn;
   onResumeResetRef.current = onResumeReset;
   tRef.current = t;
 
@@ -975,6 +1025,9 @@ export function GameProvider({
     return unsub;
   }, [mode, gameId, playerCount]);
 
+  // A late lobby handshake is irrelevant to the lifetime of a local game.
+  const hostBroker = mode === "p2p-host" && useBroker;
+  const consumedLaunch = useRef<string | null>(null);
   useEffect(() => {
     const providerSetup = ++latestProviderSetup;
     // A prior cleanup may have deferred a store reset. Cancel it — this mount
@@ -1021,9 +1074,7 @@ export function GameProvider({
         if (!shouldUseNativeAi) {
           setupRandomAvatars(playerCount ?? 2, gameId);
         }
-      } else if (mode === "draft-match") {
-        setupDraftMatchAvatars(gameId);
-      } else {
+      } else if (mode !== "draft-match") {
         useMultiplayerStore.setState({ playerNames: new Map(), playerAvatars: new Map() });
       }
     }
@@ -1057,14 +1108,33 @@ export function GameProvider({
 
     if (mode === "draft-match") {
       const existing = useGameStore.getState();
+      const ready = () => {
+        setupDraftMatchAvatars(gameId);
+        const attached = useGameStore.getState().adapter;
+        if (attached instanceof P2PHostAdapter || attached instanceof P2PGuestAdapter) {
+          const listener = (event: P2PAdapterEvent) => onP2PEventRef.current?.(event);
+          p2pUnsubscribe = attached.onEvent(listener);
+          if (attached instanceof P2PHostAdapter) attached.publishPendingDisconnect(listener);
+        }
+        activateGameSleeve(gameId);
+        onReadyRef.current?.();
+        audioManager.setContext("battlefield");
+      };
       if (existing.gameId !== gameId || !existing.adapter || !existing.gameState) {
-        onNoDeckRef.current?.();
-        return;
+        void useMultiplayerDraftStore.getState().recoverDraftMatch(gameId, signal).then((recovered) => {
+          if (signal.aborted) return;
+          if (recovered.status === "started" && recovered.gameId === gameId) ready();
+          else if (recovered.status === "closed" || recovered.status === "hostLeft") onDraftMatchReturnRef.current?.(recovered);
+          else onNoDeckRef.current?.();
+        }).catch(() => {
+          if (!signal.aborted) onNoDeckRef.current?.();
+        });
+      } else {
+        ready();
       }
-      activateGameSleeve(gameId);
-      onReadyRef.current?.();
-      audioManager.setContext("battlefield");
       return () => {
+        p2pUnsubscribe?.();
+        ac.abort();
         audioManager.setContext("menu");
         clearPromptOverlayState();
         clearWireAssignedSeat();
@@ -1221,11 +1291,12 @@ export function GameProvider({
             // WASM hosts persist the engine state plus P2P metadata. Native
             // hosts persist only P2P metadata and local phase-server tokens:
             // the server owns the authoritative game state.
-            const [savedState, savedSession] = await Promise.all([
-              loadGame(gameId),
-              loadP2PHostSession(gameId),
-            ]);
+            const savedSession = await loadP2PHostSessionStrict(gameId);
             signal.throwIfAborted();
+            if (savedSession?.draftRoom) {
+              onNoDeckRef.current?.();
+              return;
+            }
 
             const isNativeResume = savedSession?.nativeSession !== undefined;
             if (savedSession) {
@@ -1241,19 +1312,20 @@ export function GameProvider({
               }
             }
 
+            const savedState = isNativeResume ? null : await loadGameStrict(gameId);
+            signal.throwIfAborted();
             const isWasmResume =
               !isNativeResume
               && savedState !== null
               && savedSession !== null
               && savedSession.gameStarted;
             const isResume = isNativeResume || isWasmResume;
-            if (!isResume) activateOwnGameSleeve(gameId, 0, selection.localSleeve);
             if (!isNativeResume && (savedState !== null) !== (savedSession !== null)) {
-              // Inconsistent: one record present, the other missing.
-              // Drop both so the menu's Resume button doesn't re-offer.
-              await clearGame(gameId);
-              await clearP2PHostSession(gameId);
+              // These reads can straddle another tab publishing a valid pair.
+              // Neither deletion nor fresh initialization is safe on a mismatch.
+              throw new Error(tRef.current("gameProvider.toasts.hostCheckpointMismatch"));
             }
+            if (!isResume) activateOwnGameSleeve(gameId, 0, selection.localSleeve);
 
             // Native P2P state belongs to the local phase-server, never the
             // browser's WASM snapshot. For a fresh room, start that binary
@@ -1335,7 +1407,7 @@ export function GameProvider({
             hostPeerHandle = host;
             signal.throwIfAborted();
 
-            if (useBroker && !isResume) {
+            if (hostBroker && !isResume) {
               const store = useMultiplayerStore.getState();
               const result = await store.openBroker({
                 hostPeerId: host.peer.id,
@@ -1693,6 +1765,9 @@ export function GameProvider({
           }
         });
 
+        // A reload rejoins through `tryReconnect`, which loads this game with no
+        // store action: its first board is the load.
+        let rejoinedOn = isReconnect ? priorityModeAtLoadStart() : undefined;
         wsUnsubscribe = wsAdapter.onEvent((event) => {
           if (event.type === "playerIdentity") {
             useMultiplayerStore.getState().setActivePlayerId(event.playerId);
@@ -1721,6 +1796,10 @@ export function GameProvider({
             const needAdapter = !useGameStore.getState().adapter && wsAdapter;
             if (needAdapter) {
               useGameStore.setState({ adapter: wsAdapter });
+            }
+            if (rejoinedOn !== undefined) {
+              adoptLoadedReturnMode(event.snapshot.state, getPlayerId(), rejoinedOn);
+              rejoinedOn = undefined;
             }
             processRemoteUpdate(event.snapshot, event.events, event.logEntries, event.rewindTargets).catch((err) => {
               debugLog(`remote update failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -1909,13 +1988,28 @@ export function GameProvider({
     // optimized code, card database, and AI worker pool) persist across game sessions.
     // On cleanup, we clear the WASM game state but keep the worker alive.
     const localSetup: LocalGameSetup = {};
-    const setupLocal = async (preparedDeckList?: DeckListPayload) => {
+    const fresh = freshAiLaunch && mode === "ai" && source !== "draft" && consumedLaunch.current !== gameId;
+    const start = async (setup: () => Promise<void>) => {
+      if (fresh) {
+        // Let StrictMode retire its throwaway effect before claiming the ID.
+        // Native fallback belongs to this same attempt, not a second launch.
+        await Promise.resolve();
+        if (cancelled) return;
+        consumedLaunch.current = gameId;
+      }
+      await setup();
+    };
+    const setupLocal = async (preparedDeckList?: DeckListPayload, verifiedSave?: PersistedGameState) => {
       if (cancelled) return;
       const adapter = getSharedAdapter();
       const soloDraft = source === "draft" && !!draftId;
       const draftDeckKey = `phase:draft-deck:${gameId}`;
-      const reportDraftError = (error: unknown) => {
-        if (!cancelled) onNoDeckRef.current?.(error instanceof Error ? error.message : String(error));
+      const reportLocalSetupError = (error: unknown) => {
+        if (cancelled) return;
+        if (error instanceof GameDiscarded) return onNoDeckRef.current?.();
+        onNoDeckRef.current?.(error instanceof CheckpointHistoryUnavailable
+          ? tRef.current("gameProvider.toasts.turnHistoryUnavailable")
+          : error instanceof Error ? error.message : String(error));
       };
       const unavailableDraftStage = () => new Error(tRef.current("draft:run.resumeUnavailable"));
       const loadExactDraftRun = async (): Promise<DraftRunState> => {
@@ -1969,7 +2063,7 @@ export function GameProvider({
           audioManager.setContext("battlefield");
         } catch (error) {
           console.error("Draft deck validation failed:", error);
-          reportDraftError(error);
+          reportLocalSetupError(error);
           return;
         }
         try {
@@ -2000,16 +2094,16 @@ export function GameProvider({
           if (!cancelled) audioManager.setContext("battlefield");
         } catch (error) {
           console.error("Draft IDB deck fallback failed:", error);
-          reportDraftError(error);
+          reportLocalSetupError(error);
         }
       };
       let draftDeckRaw: string | null = null;
       let savedState;
       try {
-        savedState = await (soloDraft ? loadGameStrict(gameId) : loadGame(gameId));
+        savedState = verifiedSave ?? (fresh ? null : await (soloDraft ? loadGameStrict(gameId) : loadGame(gameId)));
       } catch (error) {
         if (cancelled) return;
-        reportDraftError(error);
+        reportLocalSetupError(error);
         return;
       }
       if (cancelled) return;
@@ -2029,7 +2123,7 @@ export function GameProvider({
           draftDeckRaw = sessionStorage.getItem(draftDeckKey);
         } catch (error) {
           if (!savedState) {
-            reportDraftError(error);
+            reportLocalSetupError(error);
             return;
           }
           console.warn("Could not read draft deck handoff during saved-game restore:", error);
@@ -2046,7 +2140,7 @@ export function GameProvider({
           await loadExactDraftRun();
           if (cancelled) return;
         } catch (error) {
-          reportDraftError(error);
+          reportLocalSetupError(error);
           return;
         }
         try {
@@ -2055,7 +2149,7 @@ export function GameProvider({
         } catch (error) {
           if (cancelled) return;
           console.warn("Failed to resume saved draft game:", error);
-          reportDraftError(error);
+          reportLocalSetupError(error);
           return;
         }
         if (cancelled) return;
@@ -2070,7 +2164,7 @@ export function GameProvider({
           if (cancelled) return;
           audioManager.setContext("battlefield");
         } catch (error) {
-          reportDraftError(error);
+          reportLocalSetupError(error);
           return;
         }
         if (draftDeckRaw !== null) {
@@ -2103,9 +2197,11 @@ export function GameProvider({
           controller.start();
           audioManager.setContext("battlefield");
         } catch (err) {
-          // Occupancy is not evidence of an incompatible save. Other failures
-          // retain the existing fresh-game fallback below.
           if (cancelled) return;
+          if (err instanceof CheckpointHistoryUnavailable || err instanceof GameDiscarded) {
+            reportLocalSetupError(err);
+            return;
+          }
           if (err instanceof AdapterError && err.code === AdapterErrorCode.ENGINE_OCCUPIED) {
             // An occupied engine has not inspected the save. Keep it and its
             // checkpoints intact so the same URL can resume after host exit.
@@ -2170,7 +2266,7 @@ export function GameProvider({
         try {
           draftDeckRaw = sessionStorage.getItem(draftDeckKey);
         } catch (error) {
-          reportDraftError(error);
+          reportLocalSetupError(error);
           return;
         }
       }
@@ -2315,19 +2411,35 @@ export function GameProvider({
         const activePointer = loadActiveGame();
         const nativeResume =
           activePointer?.id === gameId ? activePointer.nativeSession : undefined;
+        // A storage refusal is not a native startup failure. Retry one strict
+        // probe before deciding that this ID has no local checkpoint. Reuse
+        // the verified save so a second lookup cannot turn a resume into init.
+        if (!nativeResume && (!fresh || activePointer?.id === gameId)) {
+          let saved: PersistedGameState | null;
+          try {
+            saved = await loadGameStrict(gameId);
+          } catch (firstError) {
+            if (cancelled) return;
+            if (firstError instanceof GameDiscarded) return onNoDeckRef.current?.();
+            try {
+              saved = await loadGameStrict(gameId);
+            } catch (error) {
+              if (cancelled) return;
+              if (error instanceof GameDiscarded) return onNoDeckRef.current?.();
+              onNoDeckRef.current?.(error instanceof Error ? error.message : String(error));
+              return;
+            }
+          }
+          if (cancelled) return;
+          if (saved) {
+            setEngineMode("wasm");
+            await setupLocal(undefined, saved);
+            return;
+          }
+        }
         // Populated only for a fresh game; a reconnect ignores the deck entirely.
         let deckList: DeckListPayload | undefined;
         try {
-          // A local snapshot belongs to the established WASM path — but only for
-          // a fresh game. A native resume has no local snapshot (state lives in
-          // the phase-server), so a stray one must never hijack the reconnect.
-          if (!nativeResume && (await loadGame(gameId))) {
-            setEngineMode("wasm");
-            await setupLocal();
-            return;
-          }
-          if (cancelled) return;
-
           if (!nativeResume) {
             if (!localSelection.parsedDeck && !suppliesDeck && !randomPlayerDeck) {
               onNoDeckRef.current?.();
@@ -2546,6 +2658,7 @@ export function GameProvider({
                         }))
                       : undefined,
                     formatConfig,
+                    pile,
                     nativeSession: session,
                   },
             );
@@ -2586,12 +2699,12 @@ export function GameProvider({
                 : "common:engineBadge.inBrowserTooltip",
             ),
           );
-          saveWasmAiResumePointer(gameId, difficulty, playerCount, formatConfig);
+          saveWasmAiResumePointer(gameId, difficulty, playerCount, formatConfig, pile);
           await setupLocal(deckList);
         }
       };
 
-      void setupNativeAi();
+      void start(setupNativeAi);
 
       return () => {
         cancelled = true;
@@ -2607,7 +2720,7 @@ export function GameProvider({
       };
     }
 
-    void setupLocal();
+    void start(setupLocal);
 
     return () => {
       cancelled = true;
@@ -2615,7 +2728,7 @@ export function GameProvider({
       audioManager.setContext("menu");
       resetLocalStore();
     };
-  }, [gameId, mode, difficulty, joinCode, formatConfig, playerCount, matchConfig, firstPlayer, useBroker, roomName, source, draftId, originUrl, pile, launchDeck, jumpstart, campaign]);
+  }, [gameId, mode, difficulty, joinCode, formatConfig, playerCount, matchConfig, firstPlayer, hostBroker, roomName, source, draftId, originUrl, pile, launchDeck, jumpstart, campaign, freshAiLaunch]);
 
   // Seat identities derive AFTER the setup effect above: setup re-seeds the
   // random fallback on every mount, so a derivation placed before it would
