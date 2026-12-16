@@ -2075,16 +2075,16 @@ describe("GamePage — rematch preserves the format the game was played with", (
     [
       "Interactive",
       { match_type: "Bo1", loop_detection: { type: "Interactive" } },
-      { match_type: "Bo1", loop_detection: { type: "Interactive" } },
+      { match_type: "Bo1", loop_detection: { type: "Interactive" }, shuffle_mode: "Random" },
     ],
-    ["Bo3", { match_type: "Bo3" }, { match_type: "Bo3", loop_detection: { type: "Off" } }],
+    ["Bo3", { match_type: "Bo3" }, { match_type: "Bo3", loop_detection: { type: "Off" }, shuffle_mode: "Random" }],
   ])("starts a resumed %s game's rematch with the engine's match config", async (_, played, expected) => {
     const user = userEvent.setup();
     storeOverrides.gameState = gameStateFactory.withPlayers(0, 1).build({ match_config: played });
     storeOverrides.waitingFor = { type: "GameOver", data: { winner: 0 } };
 
     renderGamePage("/game/old-game-id?mode=ai&difficulty=Medium");
-    expect(capturedMatchConfig).toEqual({ match_type: "Bo1", loop_detection: { type: "Off" } });
+    expect(capturedMatchConfig).toEqual({ match_type: "Bo1", loop_detection: { type: "Off" }, shuffle_mode: "Random" });
 
     await user.click(await screen.findByRole("button", { name: "Rematch" }));
     await waitFor(() => expect(capturedGameId).not.toBe("old-game-id"));
