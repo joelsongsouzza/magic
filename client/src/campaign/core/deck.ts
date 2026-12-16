@@ -12,6 +12,7 @@ import {
 import { baseKey, foilKey } from "./cardKey";
 import { groupIdOf } from "./editionGroups";
 import type { Inventory } from "./inventory";
+import type { DeckOrganization } from "./deckOrganization";
 import type { Rarity } from "./limitedPool";
 
 export type BasicLandName = (typeof BASIC_LAND_NAMES)[number];
@@ -28,6 +29,10 @@ export interface CampaignDeck {
   side: Readonly<Record<string, number>>;
   /** Free basic lands added to the main deck; not part of the collection. */
   basics: Readonly<Record<BasicLandName, number>>;
+  /**
+   * Visual organization (columns, view, cover). Optional so decks saved before it existed stay valid; deck rules never read it.
+   */
+  organization?: DeckOrganization;
 }
 
 /** What the deck rules need to know about a printing. */

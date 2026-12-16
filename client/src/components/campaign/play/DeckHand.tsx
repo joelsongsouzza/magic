@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { mainSize, type CampaignDeck, type CardCatalog } from "../../../campaign/core/deck";
-import { coverNameOf } from "../decks/coverName";
+import { coverOf } from "../decks/coverName";
 import { DeckCover } from "../decks/DeckCover";
 import styles from "./Play.module.css";
 
@@ -40,7 +40,7 @@ export function DeckHand({
           <label className={styles.deckTile} data-chosen={chosenId === deck.id}>
             <input className={styles.radio} type="radio" name={name} checked={chosenId === deck.id} onChange={() => onChoose(deck.id)} />
             <span className={styles.deckArt}>
-              <DeckCover name={coverNameOf(deck, catalog)} className={styles.deckCover} />
+              <DeckCover name={coverOf(deck, catalog)?.name ?? null} printing={coverOf(deck, catalog)?.printing} className={styles.deckCover} />
               <span className={styles.deckName}>{deck.name}</span>
             </span>
             <span className={styles.deckMeta}>

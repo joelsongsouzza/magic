@@ -18,6 +18,7 @@ import {
   STARTING_GOLD,
 } from "../config/campaignConfig";
 import type { CampaignDeck } from "./deck";
+import { isValidOrganization } from "./deckOrganization";
 import { createRng } from "./rng";
 import { grantBoosters } from "./sealed";
 import { CampaignImportError, type CampaignSave } from "./types";
@@ -112,7 +113,8 @@ function isValidDeck(value: unknown): value is CampaignDeck {
     isCountMap(main) &&
     isCountMap(side) &&
     isRecord(basics) &&
-    BASIC_LAND_NAMES.every((land) => isNonNegativeInt(basics[land]))
+    BASIC_LAND_NAMES.every((land) => isNonNegativeInt(basics[land])) &&
+    (value.organization === undefined || isValidOrganization(value.organization))
   );
 }
 
