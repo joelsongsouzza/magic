@@ -23,6 +23,10 @@ import {
   CARD_PREVIEW_HOVER_DELAY_STEP,
   usePreferencesStore,
 } from "../../stores/preferencesStore.ts";
+import {
+  selectPriorityMode,
+  useEffectivePriorityPassingMode,
+} from "../../stores/effectivePriorityPassingMode.ts";
 import { ESCALATE_AFTER_MS } from "../../game/priorityAttention.ts";
 import { useMultiplayerStore } from "../../stores/multiplayerStore.ts";
 import { useUiStore } from "../../stores/uiStore.ts";
@@ -199,7 +203,7 @@ export function PreferencesModal({
   const collapseSupport = usePreferencesStore((s) => s.collapseSupport);
   const multiplayerBoardLayout = usePreferencesStore((s) => s.multiplayerBoardLayout);
   const spellPaymentMode = usePreferencesStore((s) => s.spellPaymentMode);
-  const priorityPassingMode = usePreferencesStore((s) => s.priorityPassingMode);
+  const priorityPassingMode = useEffectivePriorityPassingMode();
   const priorityAlertVisual = usePreferencesStore((s) => s.priorityAlertVisual);
   const priorityAlertSound = usePreferencesStore((s) => s.priorityAlertSound);
   const priorityAlertTitle = usePreferencesStore((s) => s.priorityAlertTitle);
@@ -222,7 +226,6 @@ export function PreferencesModal({
   const setCollapseSupport = usePreferencesStore((s) => s.setCollapseSupport);
   const setMultiplayerBoardLayout = usePreferencesStore((s) => s.setMultiplayerBoardLayout);
   const setSpellPaymentMode = usePreferencesStore((s) => s.setSpellPaymentMode);
-  const setPriorityPassingMode = usePreferencesStore((s) => s.setPriorityPassingMode);
   const setExperimentalTournamentsEnabled = usePreferencesStore((s) => s.setExperimentalTournamentsEnabled);
   const setBoardBackground = usePreferencesStore((s) => s.setBoardBackground);
   const customBackgroundUrl = usePreferencesStore((s) => s.customBackgroundUrl);
@@ -457,7 +460,7 @@ export function PreferencesModal({
                         type="checkbox"
                         checked={priorityPassingMode === "SkipLowUseWindows"}
                         onChange={(event) => {
-                          setPriorityPassingMode(
+                          selectPriorityMode(
                             event.target.checked ? "SkipLowUseWindows" : "Standard",
                           );
                         }}
@@ -1098,6 +1101,9 @@ function ResetAllFooter({
 
   const onConfirm = useCallback(() => {
     resetAllPreferences();
+    // Auto-pass is not a saved preference: a live or pending one is turned off the way
+    // picking Normal does, so Reset All still returns the priority mode to Normal.
+    selectPriorityMode("Standard");
     setConfirmOpen(false);
   }, [resetAllPreferences]);
 
