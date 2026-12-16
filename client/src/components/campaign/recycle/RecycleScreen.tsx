@@ -10,9 +10,11 @@ import { rarityTier } from "../../../campaign/core/rarity";
 import { copiesInDecks, duplicateSelections } from "../../../campaign/core/recycle";
 import type { CampaignSave } from "../../../campaign/core/types";
 import { boosterEditions } from "../../../campaign/persistence/limitedPools";
-import { useCampaignStore } from "../../../campaign/store/campaignStore";
+import { useCampaignStore, type RecycledCard } from "../../../campaign/store/campaignStore";
 import { useLimitedPools } from "../../../campaign/useLimitedPools";
 import "../home/campaignFonts";
+import { OpenedCard, OpenedResults } from "../home/OpenedCard";
+import opened from "../home/CampaignHome.module.css";
 import { useCardPicture } from "../collection/useCardPicture";
 import { RecycleFusion } from "./RecycleFusion";
 import styles from "./Recycle.module.css";
@@ -59,6 +61,7 @@ export function RecycleScreen({ save }: { save: CampaignSave }) {
   const [picked, setPicked] = useState<Record<string, number>>({});
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [fusion, setFusion] = useState<{ name: string; rarity: Rarity | null } | null>(null);
+  const [rewards, setRewards] = useState<RecycledCard[]>([]);
   const [busy, setBusy] = useState(false);
 
   const editions = useMemo(() => (pools ? boosterEditions(pools) : []), [pools]);
@@ -90,16 +93,19 @@ export function RecycleScreen({ save }: { save: CampaignSave }) {
     return out;
   };
 
-  async function run(selection: Record<string, number>) {
+  async function run(selection: Record<string, number> | "duplicates") {
     setBusy(true);
     setMessage(null);
     try {
       const result = await useCampaignStore.getState().recycle(save.id, selection);
       if (result.ok) {
-        const card = result.received ? catalog?.[result.received] : undefined;
-        const name = card?.name ?? result.received ?? "";
-        setMessage({ tone: "ok", text: t("recycle.received", { name }) });
-        setFusion({ name, rarity: card?.rarity ?? null });
+        if (selection === "duplicates") {
+          setRewards(result.received);
+        } else {
+          const { name, rarity } = result.received[0];
+          setMessage({ tone: "ok", text: t("recycle.received", { name }) });
+          setFusion({ name, rarity });
+        }
         setPicked({});
       } else {
         setMessage({ tone: "error", text: t(`recycle.refusal.${result.reason}`) });
@@ -120,6 +126,7 @@ export function RecycleScreen({ save }: { save: CampaignSave }) {
       return copy;
     });
 
+  const newCards = rewards.filter((card) => card.fresh).length;
   const ready = total === RECYCLE_INPUT_COUNT;
   const share = Math.min(100, (total / RECYCLE_INPUT_COUNT) * 100);
 
@@ -170,7 +177,7 @@ export function RecycleScreen({ save }: { save: CampaignSave }) {
               <button type="button" className={styles.primary} disabled={busy || !ready} onClick={() => void run(toSelection(picked))}>
                 {t("recycle.do", { count: total, total: RECYCLE_INPUT_COUNT })}
               </button>
-              <button type="button" className={styles.secondary} disabled={busy || duplicates.length === 0} onClick={() => void run(duplicates[0])}>
+              <button type="button" className={styles.secondary} disabled={busy || duplicates.length === 0} onClick={() => void run("duplicates")}>
                 {t("recycle.duplicates", { count: duplicates.length })}
               </button>
               <button type="button" className={styles.secondary} disabled={total === 0} onClick={() => setPicked({})}>{t("recycle.clear")}</button>
@@ -188,6 +195,20 @@ export function RecycleScreen({ save }: { save: CampaignSave }) {
           </>
         )}
       </div>
+      {rewards.length > 0 && (
+        <OpenedResults title={t("recycle.results", { count: rewards.length })} onClose={() => setRewards([])}>
+          <div className={opened.openedSummary}>
+            <p className={opened.summaryItem}>
+              {newCards > 0 ? t("shelf.summary.newCards", { count: newCards }) : t("shelf.summary.noNewCards")}
+            </p>
+          </div>
+          <ul className={opened.openedGrid}>
+            {rewards.map((card, i) => (
+              <OpenedCard key={i} card={{ ...card, foil: false }} fresh={card.fresh} />
+            ))}
+          </ul>
+        </OpenedResults>
+      )}
       {fusion && <RecycleFusion name={fusion.name} rarity={fusion.rarity} onClose={() => setFusion(null)} />}
     </div>
   );

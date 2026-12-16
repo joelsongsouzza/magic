@@ -258,6 +258,12 @@ describe("recycling", () => {
     expect(recycle(inDeck, ten, catalog, NOW)).toEqual({ ok: false, reason: "in-deck" });
   });
 
+  it("excludes groups with no reward in the next tier without blocking other duplicates", () => {
+    const limited = { "TST:1": catalog["TST:1"], "TST:10": catalog["TST:10"] };
+    const save = stocked({ "TST:1": 14, "TST:10": 14 });
+    expect(duplicateSelections(save, limited)).toEqual([{ "TST:1": 10 }]);
+  });
+
   it("finds ready-made selections from copies above 4", () => {
     const inv = { "TST:1": 9, "TST:2": 9, "TST:22": 30 }; // 5 + 5 spare commons, mythics skipped
     const picks = duplicateSelections(stocked(inv), catalog);

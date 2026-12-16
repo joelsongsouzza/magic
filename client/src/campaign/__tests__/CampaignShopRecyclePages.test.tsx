@@ -71,6 +71,33 @@ describe("CampaignShopPage", () => {
 });
 
 describe("CampaignRecyclePage", () => {
+  it("recycles all available groups once and marks only the first new copy in one grid", async () => {
+    // Both rare groups yield the set's only mythic.
+    const id = await setup({ inventory: { "TST:20": 25 } });
+    at(`/campaign/${id}/recycle`, <CampaignRecyclePage />, "/campaign/:id/recycle");
+    fireEvent.click(await screen.findByRole("button", { name: "Recycle duplicates (2 available)" }));
+    const results = within(await screen.findByRole("dialog", { name: "Cards received (2)" }));
+    expect(results.getAllByRole("list")).toHaveLength(1);
+    expect(results.getAllByRole("img", { name: "M1" })).toHaveLength(2);
+    expect(results.getAllByText("New!")).toHaveLength(1);
+    expect(results.getByText("1 new card")).toBeInTheDocument();
+    expect(results.queryByText(/booster|wildcard/i)).toBeNull();
+    fireEvent.click(results.getByRole("button", { name: "Close" }));
+    expect(screen.getByRole("button", { name: "Recycle duplicates (0 available)" })).toBeDisabled();
+    const [saved] = await listCampaignSaves();
+    expect(saved.inventory).toEqual({ "TST:20": 5, "TST:22": 2 });
+    expect(saved.counters.recycles).toBe(2);
+  });
+
+  it("recognizes an existing foil when recycling one group", async () => {
+    const id = await setup({ inventory: { "TST:20": 14, "TST:22:foil": 1 } });
+    at(`/campaign/${id}/recycle`, <CampaignRecyclePage />, "/campaign/:id/recycle");
+    fireEvent.click(await screen.findByRole("button", { name: "Recycle duplicates (1 available)" }));
+    const results = within(await screen.findByRole("dialog", { name: "Cards received (1)" }));
+    expect(results.getByText("No new cards")).toBeInTheDocument();
+    expect(results.queryByText("New!")).toBeNull();
+  });
+
   it("recycles ten commons into one uncommon", async () => {
     const id = await setup({ inventory: { "TST:1": 4, "TST:2": 3, "TST:3": 3 } });
     at(`/campaign/${id}/recycle`, <CampaignRecyclePage />, "/campaign/:id/recycle");

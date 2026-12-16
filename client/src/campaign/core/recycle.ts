@@ -1,6 +1,6 @@
 import { RECYCLE_INPUT_COUNT, RECYCLE_KEEP_COPIES } from "../config/campaignConfig";
 import { baseKey, foilKey } from "./cardKey";
-import type { CardCatalog } from "./deck";
+import type { CardCatalog, CatalogCard } from "./deck";
 import { ownedCopies } from "./deck";
 import { addCards } from "./inventory";
 import { nextTier, rarityTier } from "./rarity";
@@ -16,6 +16,25 @@ export type RecycleRefusal =
   | "in-deck"
   | "no-target";
 export type RecycleResult = { ok: true; save: CampaignSave; received: string } | { ok: false; reason: RecycleRefusal };
+
+// Index each immutable catalog once so bulk recycling doesn't scan it per draw.
+const targets = new WeakMap<CardCatalog, Map<string, CatalogCard[]>>();
+
+function rewardPool(catalog: CardCatalog, setCode: string, tier: ReturnType<typeof rarityTier>) {
+  let groups = targets.get(catalog);
+  if (!groups) {
+    groups = new Map<string, CatalogCard[]>();
+    for (const card of Object.values(catalog)) {
+      const key = `${card.setCode}|${rarityTier(card.rarity)}`;
+      const group = groups.get(key) ?? [];
+      group.push(card);
+      groups.set(key, group);
+    }
+    for (const group of groups.values()) group.sort((a, b) => a.key.localeCompare(b.key));
+    targets.set(catalog, groups);
+  }
+  return groups.get(`${setCode}|${tier}`) ?? [];
+}
 
 /** Copies of each printing the decks use (main + sideboard); those are locked. */
 export function copiesInDecks(save: CampaignSave): Map<string, number> {
@@ -61,9 +80,7 @@ export function recycle(
     if (n > ownedCopies(save.inventory, base) - (locked.get(base) ?? 0)) return { ok: false, reason: "in-deck" };
   }
 
-  const candidates = Object.values(catalog)
-    .filter((c) => c.setCode === first.setCode && rarityTier(c.rarity) === target)
-    .sort((a, b) => a.key.localeCompare(b.key));
+  const candidates = rewardPool(catalog, first.setCode, target);
   if (candidates.length === 0) return { ok: false, reason: "no-target" };
   const pick = pickOne(createRng(hashSeed(`${save.seed}:recycle:${save.counters.recycles}`)), candidates).value;
 
@@ -98,11 +115,12 @@ export function duplicateSelections(save: CampaignSave, catalog: CardCatalog): R
     const card = catalog[base];
     if (!card) continue;
     const tier = rarityTier(card.rarity);
-    if (tier === "mythic") continue;
+    const target = nextTier(tier);
+    if (!target) continue;
     const normal = save.inventory[base] ?? 0;
     const foil = save.inventory[foilKey(base)] ?? 0;
     const spare = Math.min(normal + foil - (locked.get(base) ?? 0) - RECYCLE_KEEP_COPIES, normal + foil);
-    if (spare <= 0) continue;
+    if (spare <= 0 || !rewardPool(catalog, card.setCode, target).length) continue;
     const fromNormal = Math.min(spare, normal);
     const list = groups.get(`${card.setCode}|${tier}`) ?? [];
     for (let i = 0; i < fromNormal; i += 1) list.push(base);

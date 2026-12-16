@@ -338,6 +338,7 @@
     "title": "Recycle",
     "description": "{{count}} cards of the same rarity and edition become 1 random card of the next rarity.",
     "do": "Recycle ({{count}}/{{total}})",
+    "results": "Cards received ({{count}})",
     "duplicates": "Recycle duplicates ({{count}} available)",
     "none": "No cards of this rarity in this edition outside your decks.",
     "received": "You received {{name}}.",

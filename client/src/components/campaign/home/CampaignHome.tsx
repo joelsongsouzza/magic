@@ -13,7 +13,7 @@ import { useLimitedPools } from "../../../campaign/useLimitedPools";
 import { downloadBlob } from "../../../services/fileDownload";
 import { HOME_LOOKS } from "./homeLook";
 import { MissionStrip } from "./MissionStrip";
-import { OpenedCard } from "./OpenedCard";
+import { OpenedCard, OpenedResults } from "./OpenedCard";
 import { PlayMenu } from "./PlayMenu";
 import { PackPicture } from "./RewardArt";
 import { SceneBackdrop } from "./SceneBackdrop";
@@ -25,15 +25,6 @@ import styles from "./CampaignHome.module.css";
 const BACKDROPS = Object.keys(HOME_LOOKS);
 const DAILY_TIERS = (Object.keys(TOURNAMENTS) as TournamentTier[]).filter((tier) => TOURNAMENTS[tier].period === "day");
 const SLIDE_SECONDS = 8;
-
-const RARITY_TEXT: Record<string, string> = {
-  common: "text-white/70",
-  uncommon: "text-slate-300",
-  rare: "text-amber-300",
-  mythic: "text-orange-400",
-  special: "text-purple-300",
-  bonus: "text-purple-300",
-};
 
 const WILDCARD_ORDER: readonly WildcardRarity[] = ["mythic", "rare", "uncommon", "common"];
 
@@ -427,38 +418,28 @@ export function CampaignHome({ save }: { save: CampaignSave }) {
       )}
 
       {opened.length > 0 && (
-        <div className={styles.overlay} onClick={(event) => event.target === event.currentTarget && setOpened([])}>
-          <section className={styles.shelf} role="dialog" aria-modal="true" aria-labelledby="hub-opened">
-            <header className={styles.shelfHead}>
-              <h2 id="hub-opened" className={styles.shelfTitle}>
-                {t("home.packs.resultsTitle")}
-              </h2>
-              <button type="button" className={styles.shelfClose} onClick={() => setOpened([])} aria-label={t("home.packs.close")}>
-                ×
-              </button>
-            </header>
-            <OpenedSummary boosters={opened} />
-            <div className={styles.results}>
-              {opened.map((booster, index) => (
-                <div key={index} className={styles.result}>
-                  <h3 className={styles.resultTitle}>{t("detail.boosters.result", { number: opened.length - index })}</h3>
-                  {booster.godPack && <p className="mb-1 text-sm font-semibold text-amber-300">{t("shelf.godPack")}</p>}
-                  {booster.wildcard && <p className="mb-1 text-sm text-cyan-200">{t("shelf.wildcardFound", { rarity: t(`rarity.${booster.wildcard}`) })}</p>}
-                  {booster.completedEditions.map((code) => (
-                    <p key={code} className="mb-1 text-sm text-emerald-300">
-                      {t("shelf.editionComplete", { edition: code })}
-                    </p>
+        <OpenedResults title={t("home.packs.resultsTitle")} onClose={() => setOpened([])}>
+          <OpenedSummary boosters={opened} />
+          <div className={styles.results}>
+            {opened.map((booster, index) => (
+              <div key={index} className={styles.result}>
+                <h3 className={styles.resultTitle}>{t("detail.boosters.result", { number: opened.length - index })}</h3>
+                {booster.godPack && <p className="mb-1 text-sm font-semibold text-amber-300">{t("shelf.godPack")}</p>}
+                {booster.wildcard && <p className="mb-1 text-sm text-cyan-200">{t("shelf.wildcardFound", { rarity: t(`rarity.${booster.wildcard}`) })}</p>}
+                {booster.completedEditions.map((code) => (
+                  <p key={code} className="mb-1 text-sm text-emerald-300">
+                    {t("shelf.editionComplete", { edition: code })}
+                  </p>
+                ))}
+                <ul className={styles.openedGrid}>
+                  {booster.cards.map((card, i) => (
+                    <OpenedCard key={`${card.key}-${i}`} card={card} fresh={booster.fresh.has(card.key)} />
                   ))}
-                  <ul className={styles.openedGrid}>
-                    {booster.cards.map((card, i) => (
-                      <OpenedCard key={`${card.key}-${i}`} card={card} fresh={booster.fresh.has(card.key)} rarityClass={RARITY_TEXT[card.rarity]} />
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
+                </ul>
+              </div>
+            ))}
+          </div>
+        </OpenedResults>
       )}
     </div>
   );

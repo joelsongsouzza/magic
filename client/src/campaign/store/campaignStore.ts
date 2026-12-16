@@ -7,11 +7,11 @@ import { buildCatalog } from "../core/collection";
 import { buyDailyOffer, type DailyBuyRefusal } from "../core/dailyShop";
 import { claimEditionBonuses } from "../core/editionBonus";
 import type { LimitedSetPool } from "../core/limitedPool";
-import { recycle, type RecycleRefusal } from "../core/recycle";
+import { duplicateSelections, recycle, type RecycleRefusal } from "../core/recycle";
 import { buyBoosters, type BoosterPurchase, type BuyRefusal } from "../core/shop";
 import { spendWildcard, type WildcardRefusal } from "../core/wildcards";
 import type { SelectableAiDifficulty } from "../../constants/ai";
-import { createDeck, deckColorCount, deckIssues, type CampaignDeck, type DeckFormat } from "../core/deck";
+import { ownedCopies, type CatalogCard, createDeck, deckColorCount, deckIssues, type CampaignDeck, type DeckFormat } from "../core/deck";
 import { claimMission, recordMissionEvent, refreshMissions, type MissionClaimRefusal } from "../core/missions";
 import type { MissionPeriod } from "../config/campaignConfig";
 import { loadCardFacts } from "../persistence/cardFacts";
@@ -34,6 +34,8 @@ import {
   writeCampaignSave,
 } from "../persistence/campaignDb";
 
+export type RecycledCard = CatalogCard & { fresh: boolean };
+
 /**
  * Bridge between the pure `core/` and the UI. This is the only place that
  * reads the clock, draws a seed or touches IndexedDB; `core/` stays pure.
@@ -53,7 +55,9 @@ export interface CampaignStoreState {
   buyBoosters: (id: string, purchase: BoosterPurchase) => Promise<ActionResult<BuyRefusal>>;
   buyDailyCard: (id: string, index: number) => Promise<ActionResult<DailyBuyRefusal>>;
   spendWildcard: (id: string, cardKey: string) => Promise<ActionResult<WildcardRefusal>>;
-  recycle: (id: string, selection: Record<string, number>) => Promise<ActionResult<RecycleRefusal> & { received?: string }>;
+  recycle: (id: string, selection: Record<string, number> | "duplicates") => Promise<
+    { ok: true; received: RecycledCard[] } | { ok: false; reason: RecycleRefusal | "unknown-campaign" }
+  >;
   /** Creates an empty deck; `null` for an unknown campaign, a blank name or a full deck list. */
   createDeck: (id: string, rawName: string, format?: DeckFormat) => Promise<CampaignDeck | null>;
   /** Saves an edited deck (replaces the one with the same id). Returns whether it was stored. */
@@ -253,13 +257,24 @@ export const useCampaignStore = create<CampaignStoreState>((set, get) => {
   async recycle(id, selection) {
     const save = get().saves.find((s) => s.id === id);
     if (!save) return { ok: false, reason: "unknown-campaign" };
-    const pools = await loadLimitedPools();
-    const now = new Date().toISOString();
-    const result = recycle(save, selection, catalogFor(pools), now);
-    if (!result.ok) return result;
-    const bonus = claimEditionBonuses(result.save, catalogFor(pools), [setOfKey(result.received)], now);
-    await commitSave(save, recordMissionEvent(bonus.save, { type: "recycled" }, localDay(new Date())));
-    return { ok: true, received: result.received };
+    const catalog = catalogFor(await loadLimitedPools());
+    // Freeze the batch before granting anything. Rewards never feed another draw in this click.
+    const selections = selection === "duplicates" ? duplicateSelections(save, catalog) : [selection];
+    if (!selections.length) return { ok: false, reason: "wrong-count" };
+    const date = new Date();
+    const now = date.toISOString();
+    const day = localDay(date);
+    const received: RecycledCard[] = [];
+    let next = save;
+    for (const group of selections) {
+      const result = recycle(next, group, catalog, now);
+      if (!result.ok) return result;
+      received.push({ ...catalog[result.received], fresh: ownedCopies(next.inventory, result.received) === 0 });
+      next = recordMissionEvent(result.save, { type: "recycled" }, day);
+    }
+    const bonus = claimEditionBonuses(next, catalog, received.map((card) => card.setCode), now);
+    await commitSave(save, bonus.save);
+    return { ok: true, received };
   },
 
   async createDeck(id, rawName, format) {
