@@ -43,7 +43,9 @@ Rode estes passos, **nesta ordem**, na pasta do projeto:
    (`sudo apt-get install -y gawk`; as sessões do Claude instalam sozinhas). O hook `pre-commit` repete formatação e tipos nos arquivos que
    você mudou. Para pular em emergência: `SKIP_FAST_CHECKS=1 git commit ...`.
 
-5. Suba a branch e **espere o CI**. Depois veja o que falhou:
+5. Suba a branch. O hook `pre-push` agora roda **só o que o envio mudou**
+   (Rust só se mexeu em Rust/Cargo/dados; client só se mexeu no `client/`). Para
+   forçar tudo: `FULL_PREPUSH=1 git push`. Depois, **espere o CI**. Depois veja o que falhou:
 
    ```bash
    scripts/preflight.sh --ci
