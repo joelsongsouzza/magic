@@ -283,6 +283,18 @@
       "newCategory": "Nome da nova categoria",
       "addCategory": "Adicionar categoria",
       "addPresets": "Adicionar categorias sugeridas",
+      "sortLabel": "Ordenar por",
+      "sortDirection": "Inverter a ordem (crescente ou decrescente)",
+      "sortApply": "Ordenar categorias",
+      "sorted": "Cartas ordenadas por {{by}}.",
+      "sortKeys": {
+        "name": "Nome",
+        "manaValue": "Custo de mana",
+        "power": "Poder",
+        "toughness": "Resistência",
+        "rarity": "Raridade",
+        "color": "Cor"
+      },
       "presets": {
         "creatures": "Criaturas",
         "removal": "Remoções",

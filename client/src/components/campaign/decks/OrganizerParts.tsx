@@ -50,7 +50,7 @@ export function CategorySelect({ name, value, categories, onChange }: { name: st
 export function CardTile(props: EntryProps & { dragProps: Record<string, unknown>; dragging: boolean }) {
   const { t } = useTranslation("campaign");
   const { cardKey, name, printing, manaCost, copies, selected, dragProps, dragging } = props;
-  const url = useCardPicture(name, printing);
+  const url = useCardPicture(name, printing, "art_crop");
   return (
     <li className={styles.tile} data-selected={selected} data-dragging={dragging} data-testid={`tile-${cardKey}`} {...dragProps} onMouseEnter={() => props.onPreview(cardKey)} onMouseLeave={() => props.onPreview(null)}>
       <div className={styles.strip}>

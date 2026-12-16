@@ -174,6 +174,14 @@ export function deckColumns(deck: CampaignDeck, compare: (a: string, b: string) 
   return loose.length > 0 ? [unsorted, ...columns] : columns;
 }
 
+/**
+ * Reorders the cards of one category (`categoryId`) or of every category (`null`) with `compare`.
+ * Only the order changes: no card moves between columns, and the unsorted column is ordered by `deckColumns`.
+ */
+export function sortCategories(org: DeckOrganization, compare: (a: string, b: string) => number, categoryId: string | null): DeckOrganization {
+  return { ...org, categories: org.categories.map((c) => (categoryId === null || c.id === categoryId ? { ...c, cards: [...c.cards].sort(compare) } : c)) };
+}
+
 /** Drops what the deck no longer holds, so a stored organization never grows stale; the deck itself is untouched. */
 export function pruneOrganization(deck: CampaignDeck): CampaignDeck {
   const org = deck.organization;

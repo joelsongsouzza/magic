@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { OwnedCard } from "../../../campaign/core/collection";
 import { ownedCopies, removeCard, type CampaignDeck, type CardCatalog } from "../../../campaign/core/deck";
-import { filterDeckCards, type CardFactsOf, type DeckCardFilter } from "../../../campaign/core/deckFilter";
+import { compareCards, filterDeckCards, SORT_KEYS, type CardFactsOf, type DeckCardFilter, type SortDirection, type SortKey } from "../../../campaign/core/deckFilter";
 import {
   addCategory,
   CATEGORY_PRESETS,
@@ -20,6 +20,7 @@ import {
   setCollapsed,
   setCover,
   setView,
+  sortCategories,
   UNSORTED_ID,
   type DeckOrganization,
   type DeckView,
@@ -73,9 +74,18 @@ export function DeckOrganizer(props: Props) {
   const [addTarget, setAddTarget] = useState(UNSORTED_ID);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [announcement, setAnnouncement] = useState("");
+  const [sortKey, setSortKey] = useState<SortKey>("name");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
 
   const nameOf = (key: string) => catalog[key]?.name ?? key;
-  const columns = useMemo(() => deckColumns(deck, (a, b) => nameOf(a).localeCompare(nameOf(b))), [deck, catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Orders two printing keys by the chosen sort key, from the card data (cards without it, like power on a spell, go last). */
+  const compareKeys = (key: SortKey, direction: SortDirection) => (a: string, b: string) => {
+    const left = catalog[a];
+    const right = catalog[b];
+    if (!left || !right) return nameOf(a).localeCompare(nameOf(b));
+    return compareCards(left, factsOf?.(left.name) ?? null, right, factsOf?.(right.name) ?? null, key, direction);
+  };
+  const columns = useMemo(() => deckColumns(deck, compareKeys(sortKey, sortDirection)), [deck, catalog, factsOf, sortKey, sortDirection]); // eslint-disable-line react-hooks/exhaustive-deps
   const categories = org.categories.map((c) => ({ id: c.id, name: c.name }));
   const edit = (change: (org: DeckOrganization) => DeckOrganization) => onEdit((d) => editOrganization(d, change));
   const costOf = (key: string) => factsOf?.(nameOf(key))?.manaCost ?? "";
@@ -168,6 +178,18 @@ export function DeckOrganizer(props: Props) {
           <button type="submit" className={styles.secondary} disabled={org.categories.length >= MAX_CATEGORIES}>{t("deck.organize.addCategory")}</button>
           <button type="button" className={styles.secondary} onClick={addPresets}>{t("deck.organize.addPresets")}</button>
         </form>
+        <div className={styles.sortControls} role="group" aria-label={t("deck.organize.sortLabel")}>
+          <label>
+            {t("deck.organize.sortLabel")}
+            <select className={styles.moveSelect} value={sortKey} onChange={(e) => setSortKey(e.target.value as SortKey)} aria-label={t("deck.organize.sortLabel")}>
+              {SORT_KEYS.map((key) => (
+                <option key={key} value={key}>{t(`deck.organize.sortKeys.${key}`)}</option>
+              ))}
+            </select>
+          </label>
+          <button type="button" className={styles.secondary} aria-label={t("deck.organize.sortDirection")} title={t("deck.organize.sortDirection")} onClick={() => setSortDirection((d) => (d === "asc" ? "desc" : "asc"))}>{sortDirection === "asc" ? "↑" : "↓"}</button>
+          <button type="button" className={styles.secondary} disabled={org.categories.length === 0} onClick={() => { edit((o) => sortCategories(o, compareKeys(sortKey, sortDirection), null)); setAnnouncement(t("deck.organize.sorted", { by: t(`deck.organize.sortKeys.${sortKey}`) })); }}>{t("deck.organize.sortApply")}</button>
+        </div>
         <div className={styles.toolbarEnd}>
           <button type="button" className={styles.secondary} aria-pressed={searchOpen} onClick={() => setSearchOpen((v) => !v)}>{t("deck.organize.searchToggle")}</button>
           <button type="button" className={styles.secondary} aria-pressed={statsOpen} onClick={() => setStatsOpen((v) => !v)}>{t("deck.organize.statsToggle")}</button>

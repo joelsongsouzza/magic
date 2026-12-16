@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { OwnedCard } from "../core/collection";
-import { activeFilterCount, EMPTY_DECK_FILTER, filterDeckCards, statValue, type CardFilterFacts, type DeckCardFilter } from "../core/deckFilter";
+import { activeFilterCount, compareCards, EMPTY_DECK_FILTER, filterDeckCards, statValue, type CardFilterFacts, type DeckCardFilter } from "../core/deckFilter";
 
 const card = (name: string, rarity: OwnedCard["rarity"] = "common"): OwnedCard => ({ key: `tst:${name}`, setCode: "tst", name, rarity, normal: 1, foil: 0 });
 const facts = (over: Partial<CardFilterFacts>): CardFilterFacts => ({ manaCost: "", manaValue: 0, typeLine: "Creature — Elf", colors: [], keywords: [], power: null, toughness: null, ...over });
@@ -79,5 +79,20 @@ describe("helpers", () => {
   it("counts active filters", () => {
     expect(activeFilterCount(EMPTY_DECK_FILTER)).toBe(0);
     expect(activeFilterCount({ ...EMPTY_DECK_FILTER, colors: ["W"], power: { min: "1", max: "" } })).toBe(2);
+  });
+});
+
+describe("compareCards", () => {
+  const sorted = (sort: Parameters<typeof compareCards>[4], direction: "asc" | "desc") =>
+    CARDS.slice().sort((a, b) => compareCards(a, lookup(a.name), b, lookup(b.name), sort, direction)).map((c) => c.name);
+
+  it("orders by power and toughness, with cards that have none last in either direction", () => {
+    expect(sorted("power", "asc")).toEqual(["Wall", "Bear", "Drake", "Bolt", "Forest", "Gold", "Rock"]);
+    expect(sorted("power", "desc")).toEqual(["Drake", "Bear", "Wall", "Bolt", "Forest", "Gold", "Rock"]);
+    expect(sorted("toughness", "desc")[0]).toBe("Wall");
+  });
+  it("orders by mana value and by rarity", () => {
+    expect(sorted("manaValue", "desc")[0]).toBe("Gold");
+    expect(sorted("rarity", "desc")[0]).toBe("Gold");
   });
 });

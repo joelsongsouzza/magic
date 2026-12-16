@@ -14,6 +14,7 @@ import {
   placeCards,
   pruneOrganization,
   renameCategory,
+  sortCategories,
   UNSORTED_ID,
   type DeckOrganization,
 } from "../core/deckOrganization";
@@ -178,5 +179,18 @@ describe("deck stats", () => {
 
   it("counts cards it has no data for as unknown instead of guessing", () => {
     expect(deckStats(deckWith({ "TST:1": 3 }), catalog, () => null)).toMatchObject({ unknown: 3, creatures: 0 });
+  });
+});
+
+describe("sortCategories", () => {
+  const start = placeCards(placeCards(org("a", "b"), ["TST:1", "TST:2"], "a"), ["TST:3", "TST:1"], "b");
+  it("reorders one category or all of them without moving cards between columns", () => {
+    const reverse = (x: string, y: string) => byName(y, x);
+    expect(start.categories.map((c) => c.cards)).toEqual([["TST:2"], ["TST:3", "TST:1"]]);
+    const onlyB = sortCategories(start, byName, "b");
+    expect(onlyB.categories.map((c) => c.cards)).toEqual([["TST:2"], ["TST:1", "TST:3"]]);
+    const all = sortCategories(start, reverse, null);
+    expect(all.categories.map((c) => [...c.cards].sort())).toEqual(start.categories.map((c) => [...c.cards].sort()));
+    expect(all.categories[1].cards).toEqual(["TST:3", "TST:1"]);
   });
 });
