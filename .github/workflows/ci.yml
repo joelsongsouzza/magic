@@ -1461,7 +1461,9 @@ jobs:
     name: Browser tests (real WASM, shard ${{ matrix.shard }}/6)
     needs: browser-wasm
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # A shard takes ~27-30 min, so a 30-minute cap cancelled healthy shards
+    # (every test passing) whenever the runner was a little slow.
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
