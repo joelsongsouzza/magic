@@ -360,6 +360,25 @@ class Generator(unittest.TestCase):
                 shard = json.loads((self.output / f"scryfall-images.v2.{locale}.shard-{prefix}.json").read_text(encoding="utf-8"))
                 self.assertEqual(shard, {self.ORACLE: {"en-print": entry}} if prefix == self.ORACLE[0] else {})
 
+    def test_cold_run_rejects_missing_printing_with_or_without_unscanned_printings(self):
+        sets = self.root / "allsets"
+        sets.mkdir()
+        bulk = self.root / "all-cards.json"
+        for has_placeholder in (False, True):
+            with self.subTest(has_placeholder=has_placeholder):
+                foreign = [{"language": "German", "identifiers": {"scryfallId": "missing-print"}}]
+                records = []
+                if has_placeholder:
+                    foreign.append({"language": "Spanish", "identifiers": {"scryfallId": "placeholder-print"}})
+                    records.append({"id": "placeholder-print", "image_status": "placeholder"})
+                (sets / "TST.json").write_text(json.dumps({"data": {"cards": [
+                    {"identifiers": {"scryfallId": "en-print"}, "foreignData": foreign}]}}))
+                bulk.write_text(json.dumps(records))
+                status, log, stderr = self.generate(bulk=bulk, sets=sets)
+                self.assertNotEqual(status, 0, log)
+                self.assertIn("de\ten-print\tmissing-print", stderr)
+                self.assertFalse(self.curl_marker.exists())
+
 
 class WorkflowCache(unittest.TestCase):
     """deploy.yml and release.yml cache the generator's map directory, which its skip gate reads."""

@@ -322,7 +322,7 @@ EXPECTED_ENTRIES="$WORK_DIR/expected-entries.tsv"
 RESOLVED_ENTRIES="$WORK_DIR/resolved-entries.tsv"
 # Printings without a real scan were deliberately skipped above, so they are
 # not "missing from all_cards" — drop them from the expectation.
-awk -F'\t' 'NR == FNR { skip[$1] = 1; next } !($3 in skip) { print $1 "\t" $2 "\t" $3 }' \
+awk -F'\t' 'FILENAME == ARGV[1] { skip[$1] = 1; next } !($3 in skip) { print $1 "\t" $2 "\t" $3 }' \
   "$NO_SCAN_IDS" "$UNIQUE_PAIRS" | LC_ALL=C sort -u > "$EXPECTED_ENTRIES"
 awk -F'\t' '{ print $1 "\t" $2 "\t" $3 }' "$LOCALE_FACES" | LC_ALL=C sort -u > "$RESOLVED_ENTRIES"
 if ! cmp -s "$EXPECTED_ENTRIES" "$RESOLVED_ENTRIES"; then
