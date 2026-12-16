@@ -33,6 +33,10 @@ import type { LimitedSetPool } from "../../../campaign/core/limitedPool";
 import "../home/campaignFonts";
 import { DeckCardFilters } from "./DeckCardFilters";
 import { DeckCover } from "./DeckCover";
+import { DeckOrganizer } from "./DeckOrganizer";
+import { printingOfKey } from "./coverName";
+import { placeCards, organizationOf, pruneOrganization } from "../../../campaign/core/deckOrganization";
+import organizerStyles from "./Organizer.module.css";
 import { useCardPicture } from "../collection/useCardPicture";
 import styles from "./Decks.module.css";
 
@@ -50,6 +54,8 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
   const [draft, setDraftState] = useState<CampaignDeck>(stored);
   // Which part of the deck the card-list arrows change: the main deck or the sideboard.
   const [target, setTarget] = useState<DeckZone>("main");
+  // The two tabs of the editor: building (add and remove copies) and organizing (columns, views, cover).
+  const [tab, setTab] = useState<"build" | "organize">("build");
   // The card under the pointer in the deck lists, shown large on the left of the screen.
   const [preview, setPreview] = useState<{ name: string; printing: SourcePrinting } | null>(null);
   const [zoomedName, setZoomedName] = useState<{ name: string; printing: SourcePrinting } | null>(null);
@@ -107,8 +113,30 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
     }
     setSuggestion(suggestBasics(cards, DECK_FORMAT_RULES[current.format].deckSize));
   };
+  /**
+   * Adds one copy of each owned card to the main deck through the deck rules and puts the ones added in a column
+   * (the organization is metadata: the rules never see it); a null column keeps where each card already is. The first refusal, if any, is reported.
+   */
+  const addCards = (keys: string[], categoryId: string | null) => {
+    let current = draftRef.current;
+    const added: string[] = [];
+    let refusal: AddRefusal | null = null;
+    for (const key of keys) {
+      const result = addCard(current, "main", key, save.inventory, catalog);
+      if (result.ok) {
+        current = result.deck;
+        added.push(key);
+      } else refusal ??= result.reason;
+    }
+    if (added.length > 0) edit(categoryId === null ? current : { ...current, organization: placeCards(organizationOf(current), added, categoryId) });
+    else setNotice(null);
+    if (refusal) setNotice(t(`deck.refusal.${refusal satisfies AddRefusal}`));
+  };
   const saveDraft = async () => {
-    const ok = await useCampaignStore.getState().saveDeck(save.id, draftRef.current);
+    // Drop organization entries for cards the deck no longer holds, so the stored organization stays tidy.
+    const tidy = pruneOrganization(draftRef.current);
+    if (tidy !== draftRef.current) setDraft(tidy);
+    const ok = await useCampaignStore.getState().saveDeck(save.id, tidy);
     setNotice(ok ? null : t("deck.saveError"));
   };
 
@@ -124,7 +152,7 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
   const manaCostOf = (key: string) => filterFacts?.(nameOf(key))?.manaCost ?? "";
   const previewKey = (key: string | null) => {
     const card = key ? catalog[key] : undefined;
-    setPreview(card ? { name: card.name, printing: printingOf(card) } : null);
+    setPreview(card ? { name: card.name, printing: printingOfKey(card) } : null);
   };
   const deckSize = DECK_FORMAT_RULES[deck.format].deckSize;
   const size = mainSize(deck);
@@ -161,6 +189,13 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
             <button type="button" className={styles.secondary} onClick={() => edit(stored)} disabled={!dirty}>{t("deck.discard")}</button>
           </div>
         </div>
+        <div className={organizerStyles.tabs} role="tablist" aria-label={t("deck.organize.tabsLabel")}>
+          {(["build", "organize"] as const).map((id) => (
+            <button key={id} type="button" role="tab" id={`deck-tab-${id}`} aria-selected={tab === id} aria-controls="deck-tab-panel" onClick={() => setTab(id)}>
+              {t(`deck.organize.tabs.${id}`)}
+            </button>
+          ))}
+        </div>
         {dirty && <p className={styles.note}>{t("deck.unsaved")}</p>}
         {issues.length > 0 && (
           <ul className={styles.issues} aria-label={t("deck.issuesLabel")}>
@@ -171,7 +206,26 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
         )}
         {notice && <p role="alert" className={styles.error}>{notice}</p>}
 
-        <div className={styles.editor}>
+        {tab === "organize" && (
+          <div id="deck-tab-panel" role="tabpanel" aria-labelledby="deck-tab-organize">
+            <DeckOrganizer
+              deck={deck}
+              catalog={catalog}
+              inventory={save.inventory}
+              owned={owned}
+              factsOf={filterFacts}
+              filter={filter}
+              onFilterChange={setFilter}
+              ownedEditions={ownedEditions}
+              onEdit={(change) => withDraft(change)}
+              onAddCards={addCards}
+              onZoom={(key) => catalog[key] && setZoomedName({ name: catalog[key].name, printing: printingOfKey(catalog[key]) })}
+              onPreview={previewKey}
+              onToggleSide={(key, from) => withDraft((d) => moveCard(d, from, from === "main" ? "side" : "main", key))}
+            />
+          </div>
+        )}
+        {tab === "build" && <div id="deck-tab-panel" role="tabpanel" aria-labelledby="deck-tab-build" className={styles.editor}>
           <section className={styles.cardsPanel}>
             <h2 className={styles.panelTitle}>{t("deck.yourCards")}</h2>
             <DeckCardFilters filter={filter} onChange={setFilter} hasCardData={!!filterFacts} shown={visible.length} total={owned.length} editions={ownedEditions} />
@@ -184,7 +238,7 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
                   const inZone = deck[target][card.key] ?? 0;
                   return (
                     <li key={card.key} className={styles.cardTile} data-rarity={card.rarity} data-spent={free <= 0}>
-                      <CardPicture name={card.name} printing={printingOf(card)} label={t("deck.zoomCard", { name: card.name })} onZoom={() => setZoomedName({ name: card.name, printing: printingOf(card) })} />
+                      <CardPicture name={card.name} printing={printingOfKey(card)} label={t("deck.zoomCard", { name: card.name })} onZoom={() => setZoomedName({ name: card.name, printing: printingOfKey(card) })} />
                       <span className={styles.cardName}>{card.name}</span>
                       <span className={styles.cardFree}>×{free}</span>
                       <span className={styles.cardButtons}>
@@ -259,17 +313,12 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
               onMove={(key) => withDraft((d) => moveCard(d, "side", "main", key))}
             />
           </div>
-        </div>
+        </div>}
       </div>
       {preview && <HoverPreview name={preview.name} printing={preview.printing} />}
       {zoomedName && <CardZoom name={zoomedName.name} printing={zoomedName.printing} onClose={() => setZoomedName(null)} />}
     </div>
   );
-}
-
-/** The print the player owns, so the picture shows that edition and not another print of the same name. */
-function printingOf(card: { setCode: string; key: string }): SourcePrinting {
-  return { setCode: card.setCode, collectorNumber: card.key.slice(card.setCode.length + 1) };
 }
 
 /** A card's whole picture as a button that opens it large; a text frame stands in while the picture loads. */

@@ -9,7 +9,7 @@ import type { CampaignSave } from "../../../campaign/core/types";
 import { useCampaignStore } from "../../../campaign/store/campaignStore";
 import { useLimitedPools } from "../../../campaign/useLimitedPools";
 import "../home/campaignFonts";
-import { coverNameOf } from "./coverName";
+import { coverOf } from "./coverName";
 import { DeckCover } from "./DeckCover";
 import styles from "./Decks.module.css";
 
@@ -49,7 +49,10 @@ export function DecksScreen({ save }: { save: CampaignSave }) {
             return (
               <li key={deck.id} className={styles.deck} data-ready={ready}>
                 <div className={styles.deckArt}>
-                  <DeckCover name={coverNameOf(deck, catalog)} className={styles.deckCover} />
+                  {(() => {
+                    const cover = coverOf(deck, catalog);
+                    return <DeckCover name={cover?.name ?? null} printing={cover?.printing} className={styles.deckCover} />;
+                  })()}
                   <h2 className={styles.deckName}>{deck.name}</h2>
                 </div>
                 <div className={styles.deckInfo}>
