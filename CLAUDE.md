@@ -97,6 +97,16 @@ If the answer to any of these is wrong, **stop and refactor before moving on.** 
 
 **Test the building block, not the special case.** Tests should verify that composable primitives work correctly across their full input range — not just that one card's Oracle text parses. A parser test for "exile target creature" is more valuable than a test for a single card name. Effect handler tests should exercise the handler's parameters, not replay a single card's resolution. When a building block is extended, add tests for the new capability at the building-block level.
 
+## Before You Push (CI Gate) — fork workflow
+
+This repository is a fork of phase-rs/phase with its own rules. Most CI breakage comes from a fork rule changing a default that an inherited test still assumes, or from syncing too much upstream at once. Full step-by-step (in Portuguese, for the maintainer): [`docs/FORK-WORKFLOW.md`](docs/FORK-WORKFLOW.md).
+
+1. **Hooks must be on.** `scripts/ensure-git-hooks.sh` sets `core.hooksPath=.githooks` (the `SessionStart` hook in `.claude/settings.json` does it for you). The `pre-commit` hook runs `cargo fmt --check` and, for staged `client/` files, eslint + type-check. Do not bypass with `--no-verify`; `SKIP_FAST_CHECKS=1` exists for emergencies only. The `pre-push` hook is scoped to the pushed commits (Rust checks only if Rust/Cargo/data changed, client checks only if `client/` changed); `FULL_PREPUSH=1` forces all.
+2. **Changing a default? Find its dependents first.** Before changing a preference default, setting, or data shape, run `scripts/find-dependents.sh <name>` and open every `client/e2e` spec it lists. Fix the *test* by setting the option explicitly (see `cardFoil.spec.ts`, `p2pDraftFoil.spec.ts` for `fullCardArtCrop`) rather than reverting the fork rule.
+3. **Run `scripts/preflight.sh`** (format, types, lint, related unit tests for what you changed). It also lists what only CI can verify (browser tests need the compiled WASM engines).
+4. **Done means CI green.** After pushing, run `scripts/preflight.sh --ci` and do not report the work as finished while it lists failures or jobs are still running. Fix by root cause; never skip or delete a failing test.
+5. **Sync upstream in small PRs**, at most weekly; if upstream is more than ~300 files ahead, merge it in slices (one PR each). Fix inherited tests that clash with a fork rule in the test, not in upstream code. Add every new fork rule to the table in `docs/FORK-WORKFLOW.md`.
+
 ## Reference (build, architecture, env vars, releasing, CI)
 
 Build/test/cargo commands, cargo aliases, WASM build, card-data pipeline + jq lookups, frontend commands, coverage, full crate/workspace architecture, engine internals, environment variables, releasing, and CI live in the **`project-reference`** skill (`.claude/skills/project-reference/SKILL.md`, shared with Codex via `.agents/skills` / `.codex/skills`). Invoke it or read the file when you need a command, a module location, or an env var — it is not resident every turn by design.

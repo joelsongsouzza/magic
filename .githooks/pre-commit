@@ -12,4 +12,45 @@ echo "  [rust] PreLowered ratchet"
 echo "  [rust] CR citation anchors"
 ./scripts/check-cr-citation-anchors.sh
 
+# --- Fast format/type checks, scoped to what is staged -----------------------
+# These are the cheap failures that used to surface only in CI (~20 min later).
+# SKIP_FAST_CHECKS=1 skips them; REQUIRE_FAST_CHECKS=1 turns "tool missing" into
+# a failure instead of a warning.
+if [ "${SKIP_FAST_CHECKS:-0}" != "1" ]; then
+  staged=$(git diff --cached --name-only --diff-filter=ACMR)
+  root=$(git rev-parse --show-toplevel)
+
+  missing() {
+    echo "  [skip] $1 — $2" >&2
+    if [ "${REQUIRE_FAST_CHECKS:-0}" = "1" ]; then
+      echo "ERROR: REQUIRE_FAST_CHECKS=1 and a fast check could not run." >&2
+      exit 1
+    fi
+  }
+
+  if printf '%s\n' "$staged" | grep -q '\.rs$'; then
+    echo "  [rust] cargo fmt --check"
+    if command -v cargo >/dev/null 2>&1; then
+      (cd "$root" && cargo fmt --all -- --check)
+    else
+      missing "cargo fmt" "cargo is not installed"
+    fi
+  fi
+
+  if printf '%s\n' "$staged" | grep -Eq '^client/.*\.(ts|tsx|js|jsx|mjs|json)$'; then
+    if [ -d "$root/client/node_modules" ] && command -v pnpm >/dev/null 2>&1; then
+      ts_files=$(printf '%s\n' "$staged" | grep -E '^client/.*\.(ts|tsx|js|jsx|mjs)$' | sed 's|^client/||' || true)
+      if [ -n "$ts_files" ]; then
+        echo "  [client] eslint (staged files)"
+        # shellcheck disable=SC2086
+        (cd "$root/client" && pnpm exec eslint --max-warnings 0 $ts_files)
+      fi
+      echo "  [client] type-check"
+      (cd "$root/client" && pnpm run type-check)
+    else
+      missing "client lint/type-check" "run: cd client && pnpm install --frozen-lockfile"
+    fi
+  fi
+fi
+
 echo "All pre-commit checks passed."

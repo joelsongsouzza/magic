@@ -3,60 +3,98 @@ set -euo pipefail
 
 echo "Running pre-push checks..."
 
-# Git supplies refs on stdin after opening the remote connection. None of these
-# checks need that stream, and detaching it keeps cargo/test children from
-# inheriting hook input.
+# Git supplies "<local ref> <local sha> <remote ref> <remote sha>" lines on stdin.
+# Read them once to learn WHAT is being pushed, then detach stdin so cargo/test
+# children do not inherit hook input.
+refs=$(cat)
 exec </dev/null
 
+# Scope the checks to the pushed commits. A docs/script-only push used to wait
+# for a full-workspace clippy and card-data build (tens of minutes from a cold
+# cache), so people skipped the hook and CI became the first real check.
+# FULL_PREPUSH=1 forces everything. If the range cannot be computed, run it all.
+zero=0000000000000000000000000000000000000000
+changed=""
+scoped=1
+while read -r _lref lsha _rref rsha; do
+  [ -z "${lsha:-}" ] && continue
+  [ "$lsha" = "$zero" ] && continue # deleting a ref: nothing to check
+  if [ "$rsha" != "$zero" ] && git cat-file -e "$rsha^{commit}" 2>/dev/null; then
+    base=$rsha
+  else
+    base=$(git merge-base "$lsha" origin/main 2>/dev/null || true)
+  fi
+  if [ -z "$base" ] || ! files=$(git diff --name-only "$base" "$lsha" 2>/dev/null); then
+    scoped=0
+    break
+  fi
+  changed="$changed"$'\n'"$files"
+done <<<"$refs"
+[ "${FULL_PREPUSH:-0}" = "1" ] && scoped=0
+touches() { [ "$scoped" = "0" ] || printf '%s\n' "$changed" | grep -Eq "$1"; }
+rust_changed='(\.rs$|(^|/)Cargo\.(toml|lock)$|^rust-toolchain\.toml$|^crates/|^data/)'
+client_changed='^client/'
+if [ "$scoped" = "1" ]; then
+  echo "  (scoped to the pushed commits; FULL_PREPUSH=1 runs everything)"
+fi
+
 # Rust
-echo "  [rust] cargo fmt --check"
-cargo fmt --all -- --check
+if touches "$rust_changed"; then
+  echo "  [rust] cargo fmt --check"
+  cargo fmt --all -- --check
 
-echo "  [rust] cargo clippy"
-cargo clippy --workspace --all-targets --features engine/proptest -- -D warnings
+  echo "  [rust] cargo clippy"
+  cargo clippy --workspace --all-targets --features engine/proptest -- -D warnings
 
-echo "  [rust] card-data-validate release check"
-cargo check --release --bin card-data-validate
+  echo "  [rust] card-data-validate release check"
+  cargo check --release --bin card-data-validate
 
-echo "  [rust] parser combinator gate"
-./scripts/check-parser-combinators.sh
+  echo "  [rust] parser combinator gate"
+  ./scripts/check-parser-combinators.sh
 
-echo "  [rust] parser tests"
-PROPTEST_CASES="${PROPTEST_CASES:-4}" cargo test -p phase-parser parser::oracle::tests
+  echo "  [rust] parser tests"
+  PROPTEST_CASES="${PROPTEST_CASES:-4}" cargo test -p phase-parser parser::oracle::tests
 
-echo "  [rust] phase-ai lib tests"
-cargo test -p phase-ai --lib
+  echo "  [rust] phase-ai lib tests"
+  cargo test -p phase-ai --lib
 
-tmpdir=$(mktemp -d)
-trap 'rm -rf "$tmpdir"' EXIT
+  tmpdir=$(mktemp -d)
+  trap 'rm -rf "$tmpdir"' EXIT
 
-echo "  [cards] oracle-gen"
-cargo run --profile tool --bin oracle-gen --features cli -- data/ --stats \
-  --names-out "$tmpdir/card-names.json" \
-  --output "$tmpdir/card-data.json" \
-  --provenance-out "$tmpdir/card-data.provenance.json"
+  echo "  [cards] oracle-gen"
+  cargo run --profile tool --bin oracle-gen --features cli -- data/ --stats \
+    --names-out "$tmpdir/card-names.json" \
+    --output "$tmpdir/card-data.json" \
+    --provenance-out "$tmpdir/card-data.provenance.json"
 
-echo "  [cards] card-data-validate"
-cargo run --profile tool --bin card-data-validate -- "$tmpdir/card-data.json"
+  echo "  [cards] card-data-validate"
+  cargo run --profile tool --bin card-data-validate -- "$tmpdir/card-data.json"
 
-echo "  [cards] coverage-report"
-mkdir -p "$tmpdir/data"
-cp "$tmpdir/card-data.json" "$tmpdir/data/card-data.json"
-cp "$tmpdir/card-data.provenance.json" "$tmpdir/data/card-data.provenance.json"
-cp "$tmpdir/card-names.json" "$tmpdir/data/card-names.json"
-cargo run --profile tool --bin coverage-report -- "$tmpdir/data" --all > "$tmpdir/coverage-data.json"
+  echo "  [cards] coverage-report"
+  mkdir -p "$tmpdir/data"
+  cp "$tmpdir/card-data.json" "$tmpdir/data/card-data.json"
+  cp "$tmpdir/card-data.provenance.json" "$tmpdir/data/card-data.provenance.json"
+  cp "$tmpdir/card-names.json" "$tmpdir/data/card-names.json"
+  cargo run --profile tool --bin coverage-report -- "$tmpdir/data" --all > "$tmpdir/coverage-data.json"
 
-echo "  [cards] coverage regression check"
-./scripts/coverage-regression-check.sh \
-  "https://data.phase-rs.dev/preview/coverage-data.json" \
-  "$tmpdir/coverage-data.json" \
-  --fail-on-engine
+  echo "  [cards] coverage regression check"
+  ./scripts/coverage-regression-check.sh \
+    "https://data.phase-rs.dev/preview/coverage-data.json" \
+    "$tmpdir/coverage-data.json" \
+    --fail-on-engine
+else
+  echo "  [rust] skipped (no Rust, Cargo or data changes in this push)"
+fi
 
 # Frontend
-echo "  [client] pnpm lint"
-(cd client && pnpm lint)
+if touches "$client_changed"; then
+  echo "  [client] pnpm lint"
+  (cd client && pnpm lint)
 
-echo "  [client] pnpm type-check"
-(cd client && pnpm run type-check)
+  echo "  [client] pnpm type-check"
+  (cd client && pnpm run type-check)
+else
+  echo "  [client] skipped (no client changes in this push)"
+fi
 
 echo "All pre-push checks passed."
