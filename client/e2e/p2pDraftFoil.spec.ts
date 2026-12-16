@@ -97,6 +97,16 @@ for (const kind of ["Premier", "Sealed"] as const) {
           contentType: "image/svg+xml",
           body: '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="336"><rect width="240" height="336" fill="#334155"/></svg>',
         }));
+        // This proof checks the selected foil on the full card face, and the
+        // fixture serves only the `normal` image. The fork defaults hand cards to
+        // the art crop (`fullCardArtCrop`), which has no fixture image and would
+        // render the text fallback, so opt this page into full-card art.
+        await endpoint.addInitScript(() => {
+          localStorage.setItem("phase-preferences", JSON.stringify({
+            version: 43,
+            state: { fullCardArtCrop: false, battlefieldCardDisplay: "full_card" },
+          }));
+        });
         await endpoint.exposeFunction("registerDraftFoilPeer", (id: string) => { peers.set(id, endpoint); });
         await endpoint.exposeFunction("dialDraftFoilPeer", async (host: string, guest: string, id: string) => {
           const target = peers.get(host);
