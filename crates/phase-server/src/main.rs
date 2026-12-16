@@ -41786,7 +41786,8 @@ mod issue_4548_full_create_tests {
             let mut saved = intact.clone();
             saved.mutation_revision += 1;
             if cause == FailedRestore::Decode {
-                saved.persisted.player_count = 3;
+                saved.persisted.player_count = 5;
+                assert!(saved.persisted.player_count > session.state.format_config.max_players);
             }
             assert_eq!(
                 app.game_db.save_full_session(&saved).unwrap(),
