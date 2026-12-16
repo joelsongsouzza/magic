@@ -72,7 +72,7 @@ type CardPreviewArt =
       isFlip: boolean;
       rungs?: ImageRungs;
       ownerFace?: OwnerImageFace;
-      foilObjectId?: number;
+      previewObject: GameObject | null;
       advanceFailedSource?(failedSrc: string): void;
       reload?(): void;
       cardArtFailed?: boolean;
@@ -620,7 +620,7 @@ function CardPreviewInner({
         isFlip: activeImage.isFlip,
         rungs: activeImage.rungs,
         ownerFace: activeImage.ownerFace,
-        foilObjectId: obj?.id,
+        previewObject: obj,
         advanceFailedSource: activeImage.advanceFailedSource,
         reload: activeImage.reload,
         cardArtFailed: activeImage.cardArtFailed,
@@ -1362,10 +1362,10 @@ function MobilePreviewOverlay({
           <FullCardArtFace
             artCrop={art.artCrop}
             cardName={cardName}
-            objectId={art.foilObjectId}
+            previewObject={art.previewObject}
             otherFace={art.otherFace}
             ownerFace={art.ownerFace}
-            foilObjectId={art.foilObjectId}
+            foilObjectId={art.previewObject?.id}
             src={src}
             {...getCardImageSrcSetProps(src, art.rungs)}
             alt={cardName}
@@ -1433,10 +1433,10 @@ function MobilePreviewOverlay({
             <FullCardArtFace
               artCrop={art.artCrop}
               cardName={cardName}
-              objectId={art.foilObjectId}
+              previewObject={art.previewObject}
               otherFace={art.otherFace}
               ownerFace={art.ownerFace}
-              foilObjectId={art.foilObjectId}
+              foilObjectId={art.previewObject?.id}
               src={src}
               {...getCardImageSrcSetProps(src, art.rungs)}
               alt={cardName}
@@ -1649,11 +1649,11 @@ function CardImagePreview({
           <FullCardArtFace
             artCrop={art.artCrop}
             cardName={cardName}
-            objectId={art.foilObjectId}
+            previewObject={art.previewObject}
             otherFace={art.otherFace}
             showCost={!displayCost}
             ownerFace={art.ownerFace}
-            foilObjectId={art.foilObjectId}
+            foilObjectId={art.previewObject?.id}
             src={src}
             {...getCardImageSrcSetProps(src, art.rungs)}
             alt={cardName}

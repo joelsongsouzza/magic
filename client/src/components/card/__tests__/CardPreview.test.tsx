@@ -276,7 +276,7 @@ describe("CardPreview chosen attributes", () => {
     document.body.appendChild(source);
     try {
       render(<CardPreview cardName={name} objectId={object.id} handSourceObjectId={object.id} />);
-      const image = screen.getByAltText(name);
+      const image = screen.getByAltText(name).closest("[data-full-card-art-face]")!;
       expect(image).not.toHaveClass("rotate-180");
 
       fireEvent.keyDown(window, { key: "Control" });

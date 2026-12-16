@@ -1,3 +1,4 @@
+import type { GameObject } from "../../adapter/types.ts";
 import { useLayoutEffect, useRef, type ComponentProps } from "react";
 
 import { usePortugueseCardContent } from "../../hooks/usePortugueseCardContent.ts";
@@ -80,26 +81,30 @@ function useFitLine<T extends HTMLElement>(deps: readonly unknown[]) {
 type FullCardArtFaceProps = ComponentProps<typeof CardFoilImage> & {
   cardName: string;
   objectId?: number | null;
+  /** A closing preview may still belong to the previous game. */
+  previewObject?: GameObject | null;
   otherFace?: boolean;
   showCost?: boolean;
   artCrop?: boolean;
 };
 
 /** Uses the caller's resolved art and visibility decision. */
-export function FullCardArtFace({ artCrop, cardName, objectId, otherFace, showCost, ...image }: FullCardArtFaceProps) {
+export function FullCardArtFace({ artCrop, cardName, objectId, previewObject, otherFace, showCost, ...image }: FullCardArtFaceProps) {
   if (!artCrop) return <CardFoilImage {...image} />;
-  return <ArtCropFace cardName={cardName} objectId={objectId} otherFace={otherFace} showCost={showCost} {...image} />;
+  return <ArtCropFace cardName={cardName} objectId={objectId} previewObject={previewObject} otherFace={otherFace} showCost={showCost} {...image} />;
 }
 
 function ArtCropFace({
   cardName,
   objectId,
+  previewObject,
   otherFace,
   showCost = true,
   className,
   ...image
 }: Omit<FullCardArtFaceProps, "artCrop">) {
-  const obj = useGameStore((s) => objectId != null ? s.gameState?.objects[objectId] : undefined);
+  const liveObject = useGameStore((s) => objectId != null ? s.gameState?.objects[objectId] : undefined);
+  const obj = previewObject ?? liveObject;
   const face = otherFace ? obj?.back_face : obj;
   const types = face?.card_types;
   const mainTypes = [...(types?.supertypes ?? []), ...(types?.core_types ?? [])].join(" ");
