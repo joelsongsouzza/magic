@@ -528,17 +528,21 @@
   transition: transform 0.12s, border-color 0.12s, opacity 0.12s;
 }
 
+/* The official mana symbol is already a colored circle, so the chip is only a frame around it. */
 .colorChip {
+  min-width: 0;
+  width: 36px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
   opacity: 0.55;
-  color: #14101e;
 }
 
-.color_W { background: #f6efd2; }
-.color_U { background: #6fb2e8; }
-.color_B { background: #8a7f93; }
-.color_R { background: #e8714f; }
-.color_G { background: #67b873; }
-.color_C { background: #c9c6cf; }
+.colorSymbol {
+  display: block;
+  width: 30px;
+  height: 30px;
+}
 
 .manaChip,
 .directionButton {

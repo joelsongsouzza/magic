@@ -18,6 +18,7 @@ import { boosterEditions } from "../../../campaign/persistence/limitedPools";
 import { useCampaignStore } from "../../../campaign/store/campaignStore";
 import { useLimitedPools } from "../../../campaign/useLimitedPools";
 import { cardFactsSync, loadScryfallData } from "../../../services/scryfall";
+import { ManaSymbol } from "../../mana/ManaSymbol";
 import { WildcardIcon } from "../home/WildcardIcon";
 import "../home/campaignFonts";
 import { CollectionCard } from "./CollectionCard";
@@ -189,13 +190,13 @@ export function CollectionScreen({ save }: { save: CampaignSave }) {
                 <button
                   key={color}
                   type="button"
-                  className={`${styles.colorChip} ${styles[`color_${color}`]}`}
+                  className={styles.colorChip}
                   aria-pressed={filter.colors.includes(color)}
                   aria-label={t(`collection.color.${color}`)}
                   title={t(`collection.color.${color}`)}
                   onClick={() => refine({ ...filter, colors: toggle(filter.colors, color) })}
                 >
-                  {color}
+                  <ManaSymbol shard={color} size="lg" className={styles.colorSymbol} />
                 </button>
               ))}
             </div>
