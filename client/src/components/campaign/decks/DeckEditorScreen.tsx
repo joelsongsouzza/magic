@@ -57,7 +57,14 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
   // The two tabs of the editor: building (add and remove copies) and organizing (columns, views, cover).
   const [tab, setTab] = useState<"build" | "organize">("build");
   // The card under the pointer in the deck lists, shown large on the left of the screen.
-  const [preview, setPreview] = useState<{ name: string; printing: SourcePrinting } | null>(null);
+  const [preview, setPreview] = useState<{ name: string; printing: SourcePrinting; side: "left" | "right" } | null>(null);
+  // Where the pointer last was, so the large picture can sit on the opposite half of the screen and never cover the card being hovered.
+  const pointerXRef = useRef(0);
+  useEffect(() => {
+    const track = (event: PointerEvent) => { pointerXRef.current = event.clientX; };
+    window.addEventListener("pointermove", track, { passive: true });
+    return () => window.removeEventListener("pointermove", track);
+  }, []);
   const [zoomedName, setZoomedName] = useState<{ name: string; printing: SourcePrinting } | null>(null);
   const [suggestion, setSuggestion] = useState<Record<BasicLandName, number> | null>(null);
   // The latest draft, readable synchronously so quick repeated clicks stack up.
@@ -152,7 +159,9 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
   const manaCostOf = (key: string) => filterFacts?.(nameOf(key))?.manaCost ?? "";
   const previewKey = (key: string | null) => {
     const card = key ? catalog[key] : undefined;
-    setPreview(card ? { name: card.name, printing: printingOfKey(card) } : null);
+    // Pointer in the left half of the screen → picture on the right edge, and the other way around.
+    const side = pointerXRef.current < window.innerWidth / 2 ? "right" : "left";
+    setPreview(card ? { name: card.name, printing: printingOfKey(card), side } : null);
   };
   const deckSize = DECK_FORMAT_RULES[deck.format].deckSize;
   const size = mainSize(deck);
@@ -315,7 +324,7 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
           </div>
         </div>}
       </div>
-      {preview && <HoverPreview name={preview.name} printing={preview.printing} />}
+      {preview && <HoverPreview name={preview.name} printing={preview.printing} side={preview.side} />}
       {zoomedName && <CardZoom name={zoomedName.name} printing={zoomedName.printing} onClose={() => setZoomedName(null)} />}
     </div>
   );
@@ -331,11 +340,16 @@ function CardPicture({ name, printing, label, onZoom }: { name: string; printing
   );
 }
 
-/** The card under the pointer in the deck lists, large on the left of the screen; it never takes the pointer. */
-function HoverPreview({ name, printing }: { name: string; printing: SourcePrinting }) {
+/** The card under the pointer in the deck lists, large on the edge of the screen away from the pointer; it never takes the pointer. */
+function HoverPreview({ name, printing, side }: { name: string; printing: SourcePrinting; side: "left" | "right" }) {
   const url = useCardPicture(name, printing);
   return (
-    <div className={styles.hoverPreview} aria-hidden="true" data-testid="deck-hover-preview">
+    <div
+      className={side === "right" ? `${styles.hoverPreview} ${styles.hoverPreviewRight}` : styles.hoverPreview}
+      aria-hidden="true"
+      data-testid="deck-hover-preview"
+      data-side={side}
+    >
       {url ? <img src={url} alt="" draggable={false} /> : <span className={styles.cardFrame}>{name}</span>}
     </div>
   );

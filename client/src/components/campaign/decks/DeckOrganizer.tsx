@@ -16,8 +16,8 @@ import {
   nudgeCard,
   organizationOf,
   placeCards,
+  promoteUnsorted,
   renameCategory,
-  setCollapsed,
   setCover,
   setView,
   sortCategories,
@@ -31,7 +31,7 @@ import { DeckCardFilters } from "./DeckCardFilters";
 import { DeckCover } from "./DeckCover";
 import { printingOfKey } from "./coverName";
 import { OrganizerColumn } from "./OrganizerColumn";
-import { CardTile, GridCard, ListRow, StatsPanel, type EntryProps } from "./OrganizerParts";
+import { CardTile, ListRow, StatsPanel, type EntryProps } from "./OrganizerParts";
 import { useBoardDrag } from "./useBoardDrag";
 import { useCardPicture } from "../collection/useCardPicture";
 import styles from "./Organizer.module.css";
@@ -57,7 +57,7 @@ interface Props {
 
 /**
  * The "Organização" tab: the main deck as columns the player names and fills freely (drag, menus or keyboard),
- * or as a grid or a list; a side panel to search owned cards and add them straight to a column; the deck's cover
+ * or as a list; a side panel to search owned cards and add them straight to a column; the deck's cover
  * and its stats. Everything here edits only the deck's organization — copy counts change through the same deck
  * rules as the build tab.
  */
@@ -108,6 +108,14 @@ export function DeckOrganizer(props: Props) {
       if (!next.delete(key)) next.add(key);
       return next;
     });
+
+  /** Changes the sort and reorders the cards of every category right away. */
+  const applySort = (key: SortKey, direction: SortDirection) => {
+    setSortKey(key);
+    setSortDirection(direction);
+    edit((o) => sortCategories(o, compareKeys(key, direction), null));
+    setAnnouncement(t("deck.organize.sorted", { by: t(`deck.organize.sortKeys.${key}`) }));
+  };
 
   const createCategory = (rawName: string): boolean => {
     const id = crypto.randomUUID();
@@ -181,14 +189,13 @@ export function DeckOrganizer(props: Props) {
         <div className={styles.sortControls} role="group" aria-label={t("deck.organize.sortLabel")}>
           <label>
             {t("deck.organize.sortLabel")}
-            <select className={styles.moveSelect} value={sortKey} onChange={(e) => setSortKey(e.target.value as SortKey)} aria-label={t("deck.organize.sortLabel")}>
+            <select className={styles.moveSelect} value={sortKey} onChange={(e) => applySort(e.target.value as SortKey, sortDirection)} aria-label={t("deck.organize.sortLabel")}>
               {SORT_KEYS.map((key) => (
                 <option key={key} value={key}>{t(`deck.organize.sortKeys.${key}`)}</option>
               ))}
             </select>
           </label>
-          <button type="button" className={styles.secondary} aria-label={t("deck.organize.sortDirection")} title={t("deck.organize.sortDirection")} onClick={() => setSortDirection((d) => (d === "asc" ? "desc" : "asc"))}>{sortDirection === "asc" ? "↑" : "↓"}</button>
-          <button type="button" className={styles.secondary} disabled={org.categories.length === 0} onClick={() => { edit((o) => sortCategories(o, compareKeys(sortKey, sortDirection), null)); setAnnouncement(t("deck.organize.sorted", { by: t(`deck.organize.sortKeys.${sortKey}`) })); }}>{t("deck.organize.sortApply")}</button>
+          <button type="button" className={styles.secondary} aria-label={t("deck.organize.sortDirection")} title={t("deck.organize.sortDirection")} onClick={() => applySort(sortKey, sortDirection === "asc" ? "desc" : "asc")}>{sortDirection === "asc" ? "↑" : "↓"}</button>
         </div>
         <div className={styles.toolbarEnd}>
           <button type="button" className={styles.secondary} aria-pressed={searchOpen} onClick={() => setSearchOpen((v) => !v)}>{t("deck.organize.searchToggle")}</button>
@@ -307,8 +314,14 @@ export function DeckOrganizer(props: Props) {
                     isDropTarget={over !== null}
                     dropIndex={over}
                     categories={categories}
-                    onToggleCollapsed={() => edit((o) => setCollapsed(o, column.id, !column.collapsed))}
                     onRename={(name) => {
+                      // Naming the unsorted column turns it into a category holding the cards it showed.
+                      if (column.id === UNSORTED_ID) {
+                        const id = crypto.randomUUID();
+                        if (!promoteUnsorted(org, id, name, column.keys)) return false;
+                        edit((o) => promoteUnsorted(o, id, name, column.keys) ?? o);
+                        return true;
+                      }
                       if (!renameCategory(org, column.id, name)) return false;
                       edit((o) => renameCategory(o, column.id, name) ?? o);
                       return true;
@@ -349,12 +362,6 @@ export function DeckOrganizer(props: Props) {
                 </ul>
               </section>
             </div>
-          )}
-
-          {org.view === "grid" && (
-            <ul className={styles.gridView} data-testid="grid-view">
-              {columns.flatMap((c) => c.keys.map((key) => <GridCard key={key} {...entry(key, c.id, false)} />))}
-            </ul>
           )}
 
           {org.view === "list" && (

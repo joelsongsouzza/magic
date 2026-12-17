@@ -7,7 +7,7 @@ import type { CategoryChoice } from "./OrganizerParts";
 
 /** A column of the board: header (name, counts, menu) and the cards given as children. */
 export function OrganizerColumn({
-  column, index, count, mana, isDropTarget, dropIndex, categories, onToggleCollapsed, onRename, onMove, onDelete, children,
+  column, index, count, mana, isDropTarget, dropIndex, categories, onRename, onMove, onDelete, children,
 }: {
   column: DeckColumn;
   /** Position among the real categories (the unsorted column has none). */
@@ -18,7 +18,7 @@ export function OrganizerColumn({
   isDropTarget: boolean;
   dropIndex: number | null;
   categories: readonly CategoryChoice[];
-  onToggleCollapsed: () => void;
+  /** Renames the column; the unsorted column becomes a real category with that name. `false` when the name is refused (blank or taken). */
   onRename: (name: string) => boolean;
   onMove: (delta: -1 | 1) => void;
   onDelete: (moveTo: string) => void;
@@ -27,26 +27,53 @@ export function OrganizerColumn({
   const { t } = useTranslation("campaign");
   const real = column.id !== UNSORTED_ID;
   const title = column.name ?? t("deck.organize.unsorted");
-  const [menu, setMenu] = useState<"closed" | "open" | "rename" | "delete">("closed");
+  const [menu, setMenu] = useState<"closed" | "open" | "delete">("closed");
+  const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState(title);
   const [moveTo, setMoveTo] = useState(UNSORTED_ID);
   const [renameFailed, setRenameFailed] = useState(false);
   const others = categories.filter((c) => c.id !== column.id);
 
+  const startRename = () => {
+    setDraftName(title);
+    setRenameFailed(false);
+    setEditing(true);
+  };
+  const stopRename = () => {
+    setEditing(false);
+    setRenameFailed(false);
+  };
+  /** Applies the typed name; an unchanged name just closes the field. */
   const submitRename = () => {
-    if (onRename(draftName)) {
-      setMenu("closed");
-      setRenameFailed(false);
-    } else setRenameFailed(true);
+    if (draftName.trim() === title || onRename(draftName)) stopRename();
+    else setRenameFailed(true);
   };
 
   return (
-    <section className={styles.column} data-drop-category={column.id} data-over={isDropTarget} data-collapsed={column.collapsed} aria-label={title} data-testid={`column-${column.id}`} data-drop-index={dropIndex ?? undefined}>
+    <section className={styles.column} data-drop-category={column.id} data-over={isDropTarget} aria-label={title} data-testid={`column-${column.id}`} data-drop-index={dropIndex ?? undefined}>
       <header className={styles.columnHead}>
-        <button type="button" className={styles.collapse} aria-expanded={!column.collapsed} aria-label={t(column.collapsed ? "deck.organize.expand" : "deck.organize.collapse", { name: title })} onClick={onToggleCollapsed}>
-          {column.collapsed ? "▸" : "▾"}
-        </button>
-        <h3 className={styles.columnName}>{title}</h3>
+        {editing ? (
+          <input
+            className={styles.columnNameField}
+            value={draftName}
+            maxLength={MAX_CATEGORY_NAME_LENGTH}
+            aria-label={t("deck.organize.renameLabel")}
+            aria-invalid={renameFailed}
+            autoFocus
+            onFocus={(e) => e.currentTarget.select()}
+            onChange={(e) => { setDraftName(e.target.value.slice(0, MAX_CATEGORY_NAME_LENGTH)); setRenameFailed(false); }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") { e.preventDefault(); submitRename(); }
+              else if (e.key === "Escape") { e.preventDefault(); stopRename(); }
+            }}
+            // Leaving the field applies a valid name and drops an invalid one, so it never traps the pointer.
+            onBlur={() => { if (draftName.trim() !== title) onRename(draftName); stopRename(); }}
+          />
+        ) : (
+          <h3 className={styles.columnName}>
+            <button type="button" className={styles.columnNameButton} title={t("deck.organize.renameLabel")} onClick={startRename}>{title}</button>
+          </h3>
+        )}
         <span className={styles.columnCount} data-testid={`count-${column.id}`}>{t("deck.cardsCount", { count: column.copies })}</span>
         {mana !== null && <span className={styles.columnMana} title={t("deck.organize.totalMana")}>MV {mana}</span>}
         {real && (
@@ -55,7 +82,6 @@ export function OrganizerColumn({
       </header>
       {menu === "open" && (
         <div className={styles.menu} role="menu" aria-label={t("deck.organize.columnMenu", { name: title })}>
-          <button type="button" role="menuitem" onClick={() => { setDraftName(title); setMenu("rename"); }}>{t("deck.organize.rename")}</button>
           <button type="button" role="menuitem" disabled={index === 0} onClick={() => onMove(-1)}>{t("deck.organize.moveLeft")}</button>
           <button type="button" role="menuitem" disabled={index === count - 1} onClick={() => onMove(1)}>{t("deck.organize.moveRight")}</button>
           <button
@@ -66,16 +92,6 @@ export function OrganizerColumn({
             {t("deck.organize.delete")}
           </button>
         </div>
-      )}
-      {menu === "rename" && (
-        <form className={styles.menu} onSubmit={(e) => { e.preventDefault(); submitRename(); }}>
-          <input className={styles.menuField} value={draftName} onChange={(e) => setDraftName(e.target.value.slice(0, MAX_CATEGORY_NAME_LENGTH))} aria-label={t("deck.organize.renameLabel")} autoFocus />
-          <div className={styles.menuRow}>
-            <button type="submit" className={styles.mini}>{t("deck.organize.apply")}</button>
-            <button type="button" className={styles.mini} onClick={() => { setMenu("closed"); setRenameFailed(false); }}>{t("deck.cancel")}</button>
-          </div>
-          {renameFailed && <p role="alert" className={styles.menuError}>{t("deck.organize.nameRefused")}</p>}
-        </form>
       )}
       {menu === "delete" && (
         <div className={styles.menu} role="alertdialog" aria-label={t("deck.organize.deleteTitle", { name: title })}>
@@ -95,12 +111,11 @@ export function OrganizerColumn({
           </div>
         </div>
       )}
-      {!column.collapsed && (
-        <ul className={styles.tiles}>
-          {children}
-          {column.keys.length === 0 && <li className={styles.empty}>{t("deck.organize.dropHere")}</li>}
-        </ul>
-      )}
+      {renameFailed && <p role="alert" className={styles.menuError}>{t("deck.organize.nameRefused")}</p>}
+      <ul className={styles.tiles}>
+        {children}
+        {column.keys.length === 0 && <li className={styles.empty}>{t("deck.organize.dropHere")}</li>}
+      </ul>
     </section>
   );
 }

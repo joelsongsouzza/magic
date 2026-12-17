@@ -277,7 +277,6 @@
       "viewLabel": "Visualização",
       "views": {
         "categories": "Categorias",
-        "grid": "Grade",
         "list": "Lista"
       },
       "newCategory": "Nome da nova categoria",
@@ -285,7 +284,6 @@
       "addPresets": "Adicionar categorias sugeridas",
       "sortLabel": "Ordenar por",
       "sortDirection": "Inverter a ordem (crescente ou decrescente)",
-      "sortApply": "Ordenar categorias",
       "sorted": "Cartas ordenadas por {{by}}.",
       "sortKeys": {
         "name": "Nome",
@@ -315,7 +313,6 @@
       "emptyDeck": "O deck principal ainda não tem cartas.",
       "dropHere": "Solte as cartas aqui",
       "columnMenu": "Opções de {{name}}",
-      "rename": "Renomear",
       "renameLabel": "Nome da categoria",
       "apply": "Aplicar",
       "moveLeft": "Mover coluna para a esquerda",
@@ -324,8 +321,6 @@
       "deleteTitle": "Excluir \"{{name}}\"? As cartas continuam no deck.",
       "deleteMove": "Mover as cartas para",
       "confirmDelete": "Excluir categoria",
-      "collapse": "Recolher {{name}}",
-      "expand": "Expandir {{name}}",
       "totalMana": "Valor de mana total das cartas que não são terrenos",
       "drag": "Arrastar {{name}}",
       "dragMany_one": "{{count}} carta",

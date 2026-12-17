@@ -277,7 +277,6 @@
       "viewLabel": "View",
       "views": {
         "categories": "Categories",
-        "grid": "Grid",
         "list": "List"
       },
       "newCategory": "New category name",
@@ -285,7 +284,6 @@
       "addPresets": "Add suggested categories",
       "sortLabel": "Sort by",
       "sortDirection": "Reverse the order (ascending or descending)",
-      "sortApply": "Sort categories",
       "sorted": "Cards sorted by {{by}}.",
       "sortKeys": {
         "name": "Name",
@@ -315,7 +313,6 @@
       "emptyDeck": "The main deck has no cards yet.",
       "dropHere": "Drop cards here",
       "columnMenu": "Options for {{name}}",
-      "rename": "Rename",
       "renameLabel": "Category name",
       "apply": "Apply",
       "moveLeft": "Move column left",
@@ -324,8 +321,6 @@
       "deleteTitle": "Delete \"{{name}}\"? Its cards stay in the deck.",
       "deleteMove": "Move its cards to",
       "confirmDelete": "Delete category",
-      "collapse": "Collapse {{name}}",
-      "expand": "Expand {{name}}",
       "totalMana": "Total mana value of the non-land cards",
       "drag": "Drag {{name}}",
       "dragMany_one": "{{count}} card",
