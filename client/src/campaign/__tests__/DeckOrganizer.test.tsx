@@ -99,11 +99,12 @@ describe("Organization tab", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add category" }));
     await screen.findByText(/That name cannot be used/);
 
-    fireEvent.click(screen.getByRole("button", { name: "Options for Removal" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+    // Clicking the name swaps it for a field.
+    fireEvent.click(screen.getByRole("button", { name: "Removal" }));
     fireEvent.change(screen.getByLabelText("Category name"), { target: { value: "Burn" } });
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    fireEvent.keyDown(screen.getByLabelText("Category name"), { key: "Enter" });
     await screen.findByRole("region", { name: "Burn" });
+    expect(screen.queryByLabelText("Category name")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Options for Burn" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete category" })); // empty: deleted at once
@@ -146,18 +147,55 @@ describe("Organization tab", () => {
     expect(screen.getByText(/Main deck: 3 of 40 cards/)).toBeTruthy();
   });
 
-  it("collapses a category and reorders columns from its menu", async () => {
+  it("has no collapse button and reorders columns from the menu", async () => {
     await openOrganization();
     await addCategoryNamed("A");
     await addCategoryNamed("B");
-    fireEvent.click(screen.getByRole("button", { name: "Collapse A" }));
-    expect(screen.getByRole("button", { name: "Expand A" }).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: /^(Collapse|Expand)/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Options for B" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Move column left" }));
     await waitFor(() => {
       const order = within(screen.getByTestId("board")).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
       expect(order.indexOf("B")).toBeLessThan(order.indexOf("A"));
     });
+  });
+
+  it("renaming Uncategorized turns it into a category holding those cards", async () => {
+    await openOrganization();
+    fireEvent.click(screen.getByRole("button", { name: "Uncategorized" }));
+    fireEvent.change(screen.getByLabelText("Category name"), { target: { value: "Everything" } });
+    fireEvent.keyDown(screen.getByLabelText("Category name"), { key: "Enter" });
+    const column = await screen.findByRole("region", { name: "Everything" });
+    expect(within(column).getByText("C1")).toBeTruthy();
+    expect(within(column).getByText("C2")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Uncategorized" })).toBeNull();
+    expect(screen.getByText(/Main deck: 3 of 40 cards/)).toBeTruthy();
+  });
+
+  it("Escape keeps the old name and a taken name is refused", async () => {
+    await openOrganization();
+    await addCategoryNamed("A");
+    await addCategoryNamed("B");
+    fireEvent.click(screen.getByRole("button", { name: "B" }));
+    fireEvent.change(screen.getByLabelText("Category name"), { target: { value: "a" } });
+    fireEvent.keyDown(screen.getByLabelText("Category name"), { key: "Enter" });
+    await screen.findByText(/That name cannot be used/);
+    fireEvent.keyDown(screen.getByLabelText("Category name"), { key: "Escape" });
+    expect(screen.getByRole("region", { name: "B" })).toBeTruthy();
+    expect(screen.queryByLabelText("Category name")).toBeNull();
+  });
+
+  it("changing the sort reorders every category at once, with no apply button", async () => {
+    await openOrganization();
+    const burn = await addCategoryNamed("Burn");
+    const id = burn.dataset.dropCategory!;
+    fireEvent.change(screen.getByLabelText("Move C1 to a category"), { target: { value: id } });
+    fireEvent.change(await screen.findByLabelText("Move C2 to a category"), { target: { value: id } });
+    const order = () => within(screen.getByTestId(`column-${id}`)).getAllByRole("listitem").map((li) => li.dataset.testid);
+    await waitFor(() => expect(order()).toEqual(["tile-TST:1", "tile-TST:2"]));
+    expect(screen.queryByRole("button", { name: "Sort categories" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Reverse the order/ }));
+    await waitFor(() => expect(order()).toEqual(["tile-TST:2", "tile-TST:1"]));
   });
 
   it("adds searched cards straight to a category through the deck rules", async () => {
@@ -248,11 +286,9 @@ describe("Organization tab", () => {
     await waitFor(() => expect(within(screen.getByRole("region", { name: "Burn" })).getByText("C1")).toBeTruthy());
   });
 
-  it("switches between categories, grid and list views", async () => {
+  it("switches between the categories and list views, with no grid view", async () => {
     await openOrganization();
-    fireEvent.click(screen.getByRole("button", { name: "Grid" }));
-    expect(await screen.findByTestId("grid-view")).toBeTruthy();
-    expect(screen.getByTestId("grid-TST:1")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Grid" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "List" }));
     const list = await screen.findByTestId("list-view");
     expect(within(list).getByTestId("row-TST:2")).toBeTruthy();
@@ -275,13 +311,13 @@ describe("Organization tab", () => {
     const { id, deckId } = await openOrganization();
     const burn = await addCategoryNamed("Burn");
     fireEvent.change(screen.getByLabelText("Move C1 to a category"), { target: { value: burn.dataset.dropCategory } });
-    fireEvent.click(screen.getByRole("button", { name: "Grid" }));
+    fireEvent.click(screen.getByRole("button", { name: "List" }));
     fireEvent.click(screen.getByRole("button", { name: "Deck cover" }));
     fireEvent.click(await screen.findByRole("button", { name: "Use C2 as the deck cover" }));
     fireEvent.click(screen.getByRole("button", { name: "Save deck" }));
     await waitFor(async () => expect((await loadCampaignSave(id))!.decks[0].organization).toBeDefined());
     const stored = (await loadCampaignSave(id))!.decks[0];
-    expect(stored.organization).toMatchObject({ view: "grid", cover: "TST:2", categories: [{ name: "Burn", cards: ["TST:1"] }] });
+    expect(stored.organization).toMatchObject({ view: "list", cover: "TST:2", categories: [{ name: "Burn", cards: ["TST:1"] }] });
     expect(stored.main).toEqual({ "TST:1": 2, "TST:2": 1 });
     expect(stored.id).toBe(deckId);
   });

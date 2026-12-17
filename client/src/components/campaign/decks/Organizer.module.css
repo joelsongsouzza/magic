@@ -22,7 +22,7 @@
 .primary:disabled, .secondary:disabled, .mini:disabled { opacity: 0.4; cursor: not-allowed; }
 .mini { min-height: 28px; min-width: 28px; padding: 2px 8px; font-size: 14px; }
 .mini[data-danger='true'], .mini[data-danger] { border-color: rgba(224, 144, 143, 0.6); color: var(--bad); }
-.primary:focus-visible, .secondary:focus-visible, .mini:focus-visible, .moveSelect:focus-visible, .collapse:focus-visible,
+.primary:focus-visible, .secondary:focus-visible, .mini:focus-visible, .moveSelect:focus-visible,
 .stripButton:focus-visible, .rowName:focus-visible, .gridPicture:focus-visible, .coverOption:focus-visible {
   outline: 2px solid var(--gold-light); outline-offset: 2px;
 }
@@ -60,7 +60,10 @@
 .columnHead { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
 .columnName { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-caps); font-size: 13px; color: var(--gold-light); }
 .columnCount, .columnMana { font-size: 11px; color: var(--muted); white-space: nowrap; }
-.collapse { width: 28px; height: 28px; border: 0; background: transparent; color: var(--gold); font-size: 14px; cursor: pointer; border-radius: 6px; }
+.columnNameButton { flex: 1; min-width: 0; padding: 2px 4px; margin: 0 -4px; border: 0; border-radius: 6px; background: transparent; text-align: left; cursor: text; color: inherit; font: inherit; }
+.columnNameButton:hover, .columnNameButton:focus-visible { background: rgba(216, 185, 120, 0.14); outline: none; }
+.columnNameField { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--gold-light); background: #0a0810; color: #f4ead2; font: inherit; font-size: 13px; }
+.columnNameField[aria-invalid='true'] { border-color: #ff9a9a; }
 
 .menu { display: flex; flex-direction: column; gap: 6px; margin: 6px 8px 0; padding: 8px; border-radius: 10px; background: rgba(8, 6, 14, 0.95); border: 1px solid rgba(255, 255, 255, 0.12); font-size: 13px; }
 .menu > button { text-align: left; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: #f4ead2; font: inherit; cursor: pointer; }
@@ -96,17 +99,6 @@
 .sideRow { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 7px; background: rgba(10, 8, 16, 0.6); font-size: 12px; }
 
 .ghost { position: fixed; z-index: 70; pointer-events: none; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--gold-light); background: rgba(24, 18, 40, 0.95); color: var(--gold-light); font-size: 13px; font-weight: 700; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
-
-/* ---- grid view ---- */
-.gridView { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-.gridCard { position: relative; border-radius: 10px; }
-.gridCard[data-selected='true'] { box-shadow: 0 0 0 2px var(--gold-light); }
-.gridPicture { position: relative; display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; border-radius: 10px; }
-.gridPicture img { display: block; width: 100%; border-radius: 10px; }
-.frame { display: flex; align-items: center; justify-content: center; aspect-ratio: 488 / 680; padding: 8px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.2); background: #1a1526; font-size: 12px; text-align: center; }
-.badge { position: absolute; left: 6px; bottom: 6px; padding: 1px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.8); color: var(--gold-light); font-size: 12px; font-weight: 700; }
-.gridPick { position: absolute; right: 6px; top: 6px; }
-.gridPick input { width: 18px; height: 18px; accent-color: #d8b978; }
 
 /* ---- list view ---- */
 .listView { display: flex; flex-direction: column; gap: 12px; }

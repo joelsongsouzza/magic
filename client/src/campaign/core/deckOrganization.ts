@@ -15,8 +15,11 @@ export const UNSORTED_ID = "unsorted";
 export const MAX_CATEGORIES = 24;
 export const MAX_CATEGORY_NAME_LENGTH = 30;
 
-export const DECK_VIEWS = ["categories", "grid", "list"] as const;
+export const DECK_VIEWS = ["categories", "list"] as const;
 export type DeckView = (typeof DECK_VIEWS)[number];
+
+/** Views that older saves may still hold; they are read as the default view ("grid" was removed). */
+const RETIRED_VIEWS: readonly string[] = ["grid"];
 
 /** Functional groups offered as a quick start; the player may rename or delete any of them. */
 export const CATEGORY_PRESETS = ["creatures", "removal", "boardWipes", "cardDraw", "ramp", "protection", "counterspells", "winConditions", "lands"] as const;
@@ -44,7 +47,9 @@ export function emptyOrganization(): DeckOrganization {
 
 /** A deck's organization, or an empty one for decks that never had any (every deck saved before this existed). */
 export function organizationOf(deck: CampaignDeck): DeckOrganization {
-  return deck.organization ?? emptyOrganization();
+  const org = deck.organization;
+  if (!org) return emptyOrganization();
+  return (DECK_VIEWS as readonly string[]).includes(org.view) ? org : { ...org, view: "categories" };
 }
 
 export function cleanCategoryName(raw: string): string {
@@ -70,6 +75,18 @@ export function renameCategory(org: DeckOrganization, id: string, rawName: strin
   const name = cleanCategoryName(rawName);
   if (!name || !org.categories.some((c) => c.id === id) || nameTaken(org, name, id)) return null;
   return { ...org, categories: org.categories.map((c) => (c.id === id ? { ...c, name } : c)) };
+}
+
+/**
+ * Gives the implicit unsorted column a name, turning it into a real category that holds `keys` (the cards it showed).
+ * The new category takes the unsorted column's place at the start of the board; `null` for a blank or duplicate name,
+ * a repeated id, or when the column limit is reached.
+ */
+export function promoteUnsorted(org: DeckOrganization, id: string, rawName: string, keys: readonly string[]): DeckOrganization | null {
+  const added = addCategory(org, id, rawName);
+  if (!added) return null;
+  const [created] = added.categories.slice(-1);
+  return { ...added, categories: [{ ...created, cards: [...keys] }, ...org.categories] };
 }
 
 /**
@@ -203,7 +220,7 @@ export function pruneOrganization(deck: CampaignDeck): CampaignDeck {
 export function isValidOrganization(value: unknown): value is DeckOrganization {
   if (typeof value !== "object" || value === null) return false;
   const { view, categories, cover } = value as Record<string, unknown>;
-  if (typeof view !== "string" || !(DECK_VIEWS as readonly string[]).includes(view)) return false;
+  if (typeof view !== "string" || ![...DECK_VIEWS, ...RETIRED_VIEWS].includes(view)) return false;
   if (cover !== null && typeof cover !== "string") return false;
   if (!Array.isArray(categories) || categories.length > MAX_CATEGORIES) return false;
   const ids = new Set<string>();

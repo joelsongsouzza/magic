@@ -11,7 +11,9 @@ import {
   MAX_CATEGORIES,
   moveCategory,
   nudgeCard,
+  organizationOf,
   placeCards,
+  promoteUnsorted,
   pruneOrganization,
   renameCategory,
   sortCategories,
@@ -134,6 +136,28 @@ describe("organization never changes the deck rules", () => {
     expect(deckIssues(organized, inventory, catalog)).toEqual(deckIssues(deck, inventory, catalog));
     const refusal = addCard(organized, "main", "TST:2", inventory, catalog);
     expect(refusal).toEqual(addCard(deck, "main", "TST:2", inventory, catalog));
+  });
+});
+
+describe("naming the unsorted column", () => {
+  it("makes a real category at the start of the board that holds the given cards", () => {
+    const o = addCategory(emptyOrganization(), "a", "A")!;
+    const next = promoteUnsorted(o, "u", "Everything", ["TST:1", "TST:2"])!;
+    expect(next.categories.map((c) => [c.id, c.name, c.cards])).toEqual([["u", "Everything", ["TST:1", "TST:2"]], ["a", "A", []]]);
+  });
+
+  it("refuses a blank or taken name", () => {
+    const o = addCategory(emptyOrganization(), "a", "A")!;
+    expect(promoteUnsorted(o, "u", "  ", ["TST:1"])).toBeNull();
+    expect(promoteUnsorted(o, "u", "a", ["TST:1"])).toBeNull();
+  });
+});
+
+describe("retired grid view", () => {
+  it("is still a valid stored view and is shown as the categories view", () => {
+    const stored = { ...emptyOrganization(), view: "grid" } as unknown as DeckOrganization;
+    expect(isValidOrganization(stored)).toBe(true);
+    expect(organizationOf({ organization: stored } as CampaignDeck).view).toBe("categories");
   });
 });
 

@@ -80,24 +80,6 @@ export function CardTile(props: EntryProps & { dragProps: Record<string, unknown
   );
 }
 
-/** The card as a full picture, for the grid view. */
-export function GridCard(props: EntryProps) {
-  const { t } = useTranslation("campaign");
-  const { cardKey, name, printing, copies, selected } = props;
-  const url = useCardPicture(name, printing);
-  return (
-    <li className={styles.gridCard} data-selected={selected} data-testid={`grid-${cardKey}`}>
-      <button type="button" className={styles.gridPicture} aria-label={t("deck.zoomCard", { name })} onClick={props.onZoom}>
-        {url ? <img src={url} alt={name} draggable={false} loading="lazy" /> : <span className={styles.frame}>{name}</span>}
-        <span className={styles.badge}>{copies}×</span>
-      </button>
-      <label className={styles.gridPick}>
-        <input type="checkbox" checked={selected} onChange={props.onToggleSelect} aria-label={t("deck.organize.select", { name })} />
-      </label>
-    </li>
-  );
-}
-
 /** A compact row for the list view: count, name, cost, category and the controls. */
 export function ListRow(props: EntryProps) {
   const { t } = useTranslation("campaign");
