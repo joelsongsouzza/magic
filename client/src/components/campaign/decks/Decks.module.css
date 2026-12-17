@@ -802,6 +802,12 @@
   pointer-events: none;
 }
 
+/* Same picture on the right edge, for when the pointer is in the left half of the screen. */
+.hoverPreviewRight {
+  left: auto;
+  right: 16px;
+}
+
 .hoverPreview img {
   display: block;
   width: 100%;
