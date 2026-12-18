@@ -6,7 +6,8 @@ import { useCardPicture } from "../collection/useCardPicture";
 import { useMotion } from "../home/useMotion";
 import styles from "./Recycle.module.css";
 
-const FUSE_MS = 2600;
+// Last card lands at ~2.24s, flash + shockwave start at 2.15s and end by ~2.95s (see Recycle.module.css).
+const FUSE_MS = 3000;
 const CARDS = 10;
 const SPARKS = 18;
 
