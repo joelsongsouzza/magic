@@ -7,7 +7,7 @@ import { buildCatalog } from "../core/collection";
 import { buyDailyOffer, type DailyBuyRefusal } from "../core/dailyShop";
 import { claimEditionBonuses } from "../core/editionBonus";
 import type { LimitedSetPool } from "../core/limitedPool";
-import { duplicateSelections, recycle, type RecycleRefusal } from "../core/recycle";
+import { duplicateSelections, recycle, type DuplicateScope, type RecycleRefusal } from "../core/recycle";
 import { buyBoosters, type BoosterPurchase, type BuyRefusal } from "../core/shop";
 import { spendWildcard, type WildcardRefusal } from "../core/wildcards";
 import type { SelectableAiDifficulty } from "../../constants/ai";
@@ -55,7 +55,8 @@ export interface CampaignStoreState {
   buyBoosters: (id: string, purchase: BoosterPurchase) => Promise<ActionResult<BuyRefusal>>;
   buyDailyCard: (id: string, index: number) => Promise<ActionResult<DailyBuyRefusal>>;
   spendWildcard: (id: string, cardKey: string) => Promise<ActionResult<WildcardRefusal>>;
-  recycle: (id: string, selection: Record<string, number> | "duplicates") => Promise<
+  /** Recycles one chosen batch, or every ready batch of duplicates inside `scope` (edition and rarity) for `"duplicates"`. */
+  recycle: (id: string, selection: Record<string, number> | "duplicates", scope?: DuplicateScope) => Promise<
     { ok: true; received: RecycledCard[] } | { ok: false; reason: RecycleRefusal | "unknown-campaign" }
   >;
   /** Creates an empty deck; `null` for an unknown campaign, a blank name or a full deck list. */
@@ -254,12 +255,12 @@ export const useCampaignStore = create<CampaignStoreState>((set, get) => {
     return { ok: true };
   },
 
-  async recycle(id, selection) {
+  async recycle(id, selection, scope) {
     const save = get().saves.find((s) => s.id === id);
     if (!save) return { ok: false, reason: "unknown-campaign" };
     const catalog = catalogFor(await loadLimitedPools());
     // Freeze the batch before granting anything. Rewards never feed another draw in this click.
-    const selections = selection === "duplicates" ? duplicateSelections(save, catalog) : [selection];
+    const selections = selection === "duplicates" ? duplicateSelections(save, catalog, scope) : [selection];
     if (!selections.length) return { ok: false, reason: "wrong-count" };
     const date = new Date();
     const now = date.toISOString();

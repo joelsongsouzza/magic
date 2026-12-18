@@ -99,6 +99,36 @@
   box-shadow: 0 0 18px rgba(216, 185, 120, 0.5);
 }
 
+/* Flagged editions (e.g. automatic recycle ready): a green border and a corner badge, distinct from the gold selection. */
+.tile {
+  position: relative;
+}
+
+.tile[data-flagged] {
+  border-color: rgba(127, 209, 155, 0.75);
+  border-style: dashed;
+}
+
+.tile[data-flagged][data-selected] {
+  border-style: solid;
+  box-shadow: 0 0 18px rgba(127, 209, 155, 0.5);
+}
+
+.flag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #1d3a2a;
+  color: #7fd19b;
+  font-size: 16px;
+  line-height: 1;
+}
+
 .logo {
   display: grid;
   place-items: center;

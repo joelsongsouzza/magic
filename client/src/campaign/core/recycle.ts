@@ -5,7 +5,7 @@ import { ownedCopies } from "./deck";
 import { addCards } from "./inventory";
 import { nextTier, rarityTier } from "./rarity";
 import { createRng, hashSeed, pickOne } from "./rng";
-import type { CampaignSave } from "./types";
+import type { CampaignSave, WildcardRarity } from "./types";
 
 export type RecycleRefusal =
   | "wrong-count"
@@ -102,12 +102,23 @@ export function recycle(
   };
 }
 
+/** Narrows "Recycle duplicates" to one edition and/or one rarity tier; an omitted field matches all. */
+export interface DuplicateScope {
+  setCode?: string;
+  tier?: WildcardRarity;
+}
+
 /**
  * "Recycle duplicates": ready-made selections of 10 taken from copies above
  * {@link RECYCLE_KEEP_COPIES} of a printing (outside decks), grouped by
  * edition and rarity. Non-foil copies go first. Mythics are skipped.
+ * `scope` keeps only the printings of that edition and rarity tier.
  */
-export function duplicateSelections(save: CampaignSave, catalog: CardCatalog): Record<string, number>[] {
+export function duplicateSelections(
+  save: CampaignSave,
+  catalog: CardCatalog,
+  scope: DuplicateScope = {},
+): Record<string, number>[] {
   const locked = copiesInDecks(save);
   const groups = new Map<string, string[]>(); // "SET|tier" -> expanded list of inventory keys
   const bases = [...new Set(Object.keys(save.inventory).map(baseKey))].sort();
@@ -115,6 +126,8 @@ export function duplicateSelections(save: CampaignSave, catalog: CardCatalog): R
     const card = catalog[base];
     if (!card) continue;
     const tier = rarityTier(card.rarity);
+    if (scope.setCode !== undefined && card.setCode !== scope.setCode) continue;
+    if (scope.tier !== undefined && tier !== scope.tier) continue;
     const target = nextTier(tier);
     if (!target) continue;
     const normal = save.inventory[base] ?? 0;
@@ -136,4 +149,14 @@ export function duplicateSelections(save: CampaignSave, catalog: CardCatalog): R
     }
   }
   return out;
+}
+
+/** Editions that have at least one full batch of 10 duplicates ready in `tier`, so the automatic recycle can run there. */
+export function editionsWithDuplicates(save: CampaignSave, catalog: CardCatalog, tier: WildcardRarity): Set<string> {
+  const editions = new Set<string>();
+  for (const selection of duplicateSelections(save, catalog, { tier })) {
+    const [key] = Object.keys(selection);
+    editions.add(catalog[baseKey(key)].setCode);
+  }
+  return editions;
 }
