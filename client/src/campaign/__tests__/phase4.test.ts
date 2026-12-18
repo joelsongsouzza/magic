@@ -240,6 +240,29 @@ describe("recycling", () => {
     expect(a).toEqual(b);
   });
 
+  it("favours a card the player does not own yet about half of the time", () => {
+    const uncommons = Object.values(catalog).filter((c) => c.setCode === "TST" && c.rarity === "uncommon");
+    const [missing, ...owned] = uncommons.map((c) => c.key);
+    expect(owned.length).toBeGreaterThan(0);
+    const base = stocked({ ...ten, ...Object.fromEntries(owned.map((key) => [key, 1])) });
+    const draws = 400;
+    let fresh = 0;
+    for (let n = 0; n < draws; n += 1) {
+      const r = recycle({ ...base, counters: { ...base.counters, recycles: n } }, ten, catalog, NOW);
+      if (!r.ok) throw new Error("should recycle");
+      if (r.received === missing) fresh += 1;
+    }
+    // 50% forced to the missing card, plus its share (1 / pool size) of the other 50% drawn from the whole pool.
+    const expected = 0.5 + 0.5 / uncommons.length;
+    expect(Math.abs(fresh / draws - expected)).toBeLessThan(0.08);
+  });
+
+  it("still recycles when every card of the next rarity is already owned", () => {
+    const uncommons = Object.values(catalog).filter((c) => c.setCode === "TST" && c.rarity === "uncommon");
+    const all = stocked({ ...ten, ...Object.fromEntries(uncommons.map((c) => [c.key, 1])) });
+    expect(recycle(all, ten, catalog, NOW).ok).toBe(true);
+  });
+
   it("accepts foil copies as input and never returns foil", () => {
     const inv = { "TST:1": 4, "TST:2:foil": 6 };
     const r = recycle(stocked(inv), inv, catalog, NOW);

@@ -307,6 +307,7 @@
   justify-content: center;
   gap: 20px;
   padding: 24px;
+  overflow: hidden;
   background: radial-gradient(ellipse at center, rgba(52, 36, 88, 0.96), rgba(8, 6, 14, 0.98));
 }
 
@@ -314,6 +315,7 @@
   position: absolute;
   top: 16px;
   right: 20px;
+  z-index: 2;
   min-height: 38px;
   padding: 6px 16px;
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -327,64 +329,215 @@
 .hint {
   margin: 0;
   color: var(--muted);
+  letter-spacing: 0.12em;
+  animation: breathe 1.2s ease-in-out infinite;
 }
+
+/* gathering: ten cards spiral into a rune circle */
 
 .stage {
   position: relative;
-  width: 260px;
-  height: 260px;
+  width: 300px;
+  height: 300px;
+}
+
+.rune {
+  position: absolute;
+  inset: 8%;
+  border: 2px dashed rgba(216, 185, 120, 0.7);
+  border-radius: 50%;
+  box-shadow: 0 0 28px rgba(169, 143, 216, 0.55), inset 0 0 28px rgba(169, 143, 216, 0.4);
+  opacity: 0;
+  animation: rune-in 0.5s ease-out forwards, spin 7s linear infinite;
+}
+
+.runeInner {
+  inset: 24%;
+  border-style: solid;
+  border-color: rgba(169, 143, 216, 0.8);
+  animation: rune-in 0.5s ease-out 0.1s forwards, spin 4s linear infinite reverse;
+}
+
+.core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff7d6, rgba(242, 219, 160, 0.7) 40%, transparent 70%);
+  opacity: 0;
+  transform: scale(0.2);
+  animation: core-grow 1.3s ease-in 0.9s forwards;
 }
 
 .piece {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 70px;
-  height: 98px;
-  margin: -49px 0 0 -35px;
+  width: 64px;
+  height: 90px;
+  margin: -45px 0 0 -32px;
   border: 1px solid var(--gold);
   border-radius: 6px;
-  background: repeating-linear-gradient(45deg, #2a1f4d, #2a1f4d 6px, #3a2c6a 6px, #3a2c6a 12px);
-  transform: rotate(calc(var(--i) * 36deg)) translateY(-120px);
-  animation: converge 1.4s ease-in forwards;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(242, 219, 160, 0.55) 0 7px, transparent 8px),
+    repeating-linear-gradient(45deg, #2a1f4d, #2a1f4d 6px, #3a2c6a 6px, #3a2c6a 12px);
+  box-shadow: 0 0 14px rgba(216, 185, 120, 0.45);
+  opacity: 0;
+  transform: rotate(calc(var(--i) * 36deg)) translateY(-210px);
+  animation: spiral 1.7s cubic-bezier(0.5, 0, 0.9, 0.6) calc(var(--i) * 0.09s) forwards;
 }
 
-.stage::after {
-  content: '';
+.flash,
+.shockwave {
   position: absolute;
-  inset: -40%;
-  background: radial-gradient(circle, rgba(255, 245, 200, 0.95), transparent 55%);
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  pointer-events: none;
   opacity: 0;
-  animation: flash 0.7s ease-out 1.2s forwards;
 }
+
+.flash {
+  width: 900px;
+  height: 900px;
+  margin: -450px 0 0 -450px;
+  background: radial-gradient(circle, #fff, rgba(255, 238, 180, 0.85) 25%, transparent 62%);
+  animation: flash 0.7s ease-out 1.95s forwards;
+}
+
+.shockwave {
+  width: 60px;
+  height: 60px;
+  margin: -30px 0 0 -30px;
+  border: 3px solid rgba(255, 238, 180, 0.9);
+  animation: shockwave 0.8s ease-out 1.95s forwards;
+}
+
+/* the reveal: rays of light, a card flipping over, sparks flying out */
 
 .result {
+  --glow: rgba(216, 185, 120, 0.55);
+  --ray: rgba(242, 219, 160, 0.5);
+  position: relative;
   display: grid;
   gap: 12px;
   justify-items: center;
   max-height: 92vh;
-  overflow-y: auto;
+  padding: 8px 16px;
+  overflow: visible;
+}
+
+.result[data-rarity='uncommon'] {
+  --glow: rgba(190, 200, 215, 0.55);
+  --ray: rgba(200, 210, 230, 0.45);
+}
+
+.result[data-rarity='rare'] {
+  --glow: rgba(240, 190, 80, 0.7);
+  --ray: rgba(255, 210, 110, 0.55);
+}
+
+.result[data-rarity='mythic'] {
+  --glow: rgba(240, 138, 90, 0.8);
+  --ray: rgba(255, 150, 100, 0.6);
+}
+
+.result > * {
+  position: relative;
+  z-index: 1;
+}
+
+.result > .rays {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 50%;
+  width: 1100px;
+  height: 1100px;
+  margin: -550px 0 0 -550px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, var(--ray) 0deg 7deg, transparent 7deg 22deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 62%);
+  mask-image: radial-gradient(circle, #000 0%, transparent 62%);
+  opacity: 0;
+  animation: rays-in 0.8s ease-out 0.3s forwards, spin 28s linear infinite;
+  pointer-events: none;
+}
+
+.sparks {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.spark {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff3c4;
+  box-shadow: 0 0 10px 2px var(--glow);
+  opacity: 0;
+  transform: rotate(calc(var(--i) * 20deg)) translateY(0);
+  animation: spark 1.1s ease-out calc(0.45s + (var(--i) % 4) * 0.05s) forwards;
 }
 
 .resultTitle {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: 28px;
+  letter-spacing: 0.06em;
   color: var(--gold-light);
+  text-shadow: 0 0 18px var(--glow);
+  animation: rise 0.6s ease-out 0.2s both;
+}
+
+.flip {
+  width: min(300px, 70vw);
+  aspect-ratio: 5 / 7;
+  perspective: 1100px;
+  animation: land 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.flipper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: flip 1s cubic-bezier(0.3, 0.7, 0.2, 1) 0.35s both;
+}
+
+.back,
+.resultCard {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.back {
+  transform: rotateY(180deg);
+  border: 2px solid var(--gold);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(242, 219, 160, 0.6) 0 22px, transparent 24px),
+    repeating-linear-gradient(45deg, #2a1f4d, #2a1f4d 8px, #3a2c6a 8px, #3a2c6a 16px);
 }
 
 .resultCard {
-  width: min(300px, 70vw);
-  aspect-ratio: 5 / 7;
-  border-radius: 14px;
   background: #1a1526;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7), 0 0 40px rgba(216, 185, 120, 0.3);
-  overflow: hidden;
-  animation: pop 0.5s ease-out both;
-}
-
-.resultCard[data-rarity='mythic'] {
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7), 0 0 50px rgba(240, 138, 90, 0.5);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7), 0 0 46px var(--glow);
+  animation: glow-pulse 2.4s ease-in-out 1.4s infinite;
 }
 
 .resultCard img {
@@ -399,6 +552,24 @@
   font-family: var(--font-caps);
   font-size: 18px;
   color: var(--gold-light);
+  animation: rise 0.6s ease-out 1s both;
+}
+
+.newBadge {
+  padding: 3px 14px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #e8c272, #b88a2e);
+  color: #1a1206;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  animation: rise 0.5s ease-out 1.15s both;
+}
+
+.result .primary {
+  animation: rise 0.5s ease-out 1.3s both;
 }
 
 .reduced,
@@ -407,26 +578,134 @@
   transition: none !important;
 }
 
-@keyframes converge {
+.reduced .rays,
+.reduced .spark {
+  opacity: 0;
+}
+
+@keyframes spin {
   to {
-    transform: rotate(calc(var(--i) * 36deg)) translateY(0) scale(0.4);
-    opacity: 0.2;
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes rune-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes spiral {
+  0% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 36deg)) translateY(-210px) scale(1);
+  }
+  20% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 36deg + 540deg)) translateY(0) scale(0.25);
+  }
+}
+
+@keyframes core-grow {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(3.2);
   }
 }
 
 @keyframes flash {
-  50% {
+  0% {
+    opacity: 0;
+  }
+  25% {
     opacity: 1;
   }
-  to {
+  100% {
     opacity: 0;
   }
 }
 
-@keyframes pop {
+@keyframes shockwave {
+  0% {
+    opacity: 1;
+    transform: scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(9);
+  }
+}
+
+@keyframes rays-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes spark {
+  0% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 20deg)) translateY(0) scale(1);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 20deg)) translateY(calc(130px + (var(--i) % 3) * 50px)) scale(0.3);
+  }
+}
+
+@keyframes rise {
   from {
     opacity: 0;
-    transform: scale(0.5);
+    transform: translateY(12px);
+  }
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes flip {
+  from {
+    transform: rotateY(180deg);
+  }
+  to {
+    transform: rotateY(0deg);
+  }
+}
+
+@keyframes glow-pulse {
+  50% {
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7), 0 0 70px var(--glow);
   }
 }
 
