@@ -445,6 +445,8 @@
       "skip": "Pular",
       "working": "Reciclando…",
       "result": "Carta nova",
+      "newCard": "Carta nova na coleção!",
+      "badgeNew": "Nova",
       "continue": "Continuar"
     }
   },

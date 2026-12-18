@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { GOD_PACK, GOD_PACK_PITY_LIMIT, SHOP_PRICES } from "../config/campaignConfig";
+import { GOD_PACK, GOD_PACK_PITY_LIMIT, RECYCLE_NEW_CARD_CHANCE, SHOP_PRICES } from "../config/campaignConfig";
 import { generateGodPack, openSealedBooster } from "../core/boosterOpening";
 import { buildCatalog } from "../core/collection";
 import { dailyOffers, buyDailyOffer } from "../core/dailyShop";
 import { claimEditionBonuses } from "../core/editionBonus";
-import { createRng } from "../core/rng";
+import { createRng, hashSeed, nextFloat } from "../core/rng";
 import { duplicateSelections, recycle } from "../core/recycle";
 import { createCampaignSave } from "../core/save";
 import { boosterPrice, buyBoosters } from "../core/shop";
@@ -238,6 +238,36 @@ describe("recycling", () => {
     const a = recycle(stocked(ten), ten, catalog, NOW);
     const b = recycle(stocked(ten), ten, catalog, NOW);
     expect(a).toEqual(b);
+  });
+
+  it("gives the missing card whenever the roll is under the chance, and draws from the whole pool otherwise", () => {
+    const uncommons = Object.values(catalog).filter((c) => c.setCode === "TST" && c.rarity === "uncommon");
+    const [missing, ...owned] = uncommons.map((c) => c.key);
+    expect(owned.length).toBeGreaterThan(0);
+    const base = stocked({ ...ten, ...Object.fromEntries(owned.map((key) => [key, 1])) });
+    let underChance = 0;
+    let ownedAbove = 0;
+    for (let n = 0; n < 200; n += 1) {
+      const r = recycle({ ...base, counters: { ...base.counters, recycles: n } }, ten, catalog, NOW);
+      if (!r.ok) throw new Error("should recycle");
+      const roll = nextFloat(createRng(hashSeed(`${base.seed}:recycle:${n}`))).value;
+      if (roll < RECYCLE_NEW_CARD_CHANCE) {
+        underChance += 1;
+        expect(r.received).toBe(missing); // never an owned card
+      } else {
+        expect(uncommons.map((c) => c.key)).toContain(r.received); // whole pool
+        if (r.received !== missing) ownedAbove += 1;
+      }
+    }
+    expect(underChance).toBeGreaterThan(60);
+    expect(underChance).toBeLessThan(140);
+    expect(ownedAbove).toBeGreaterThan(0); // above the chance an owned card can still come
+  });
+
+  it("still recycles when every card of the next rarity is already owned", () => {
+    const uncommons = Object.values(catalog).filter((c) => c.setCode === "TST" && c.rarity === "uncommon");
+    const all = stocked({ ...ten, ...Object.fromEntries(uncommons.map((c) => [c.key, 1])) });
+    expect(recycle(all, ten, catalog, NOW).ok).toBe(true);
   });
 
   it("accepts foil copies as input and never returns foil", () => {

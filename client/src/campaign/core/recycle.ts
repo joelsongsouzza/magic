@@ -1,10 +1,10 @@
-import { RECYCLE_INPUT_COUNT, RECYCLE_KEEP_COPIES } from "../config/campaignConfig";
+import { RECYCLE_INPUT_COUNT, RECYCLE_KEEP_COPIES, RECYCLE_NEW_CARD_CHANCE } from "../config/campaignConfig";
 import { baseKey, foilKey } from "./cardKey";
 import type { CardCatalog, CatalogCard } from "./deck";
 import { ownedCopies } from "./deck";
 import { addCards } from "./inventory";
 import { nextTier, rarityTier } from "./rarity";
-import { createRng, hashSeed, pickOne } from "./rng";
+import { createRng, hashSeed, nextFloat, pickOne } from "./rng";
 import type { CampaignSave } from "./types";
 
 export type RecycleRefusal =
@@ -34,6 +34,18 @@ function rewardPool(catalog: CardCatalog, setCode: string, tier: ReturnType<type
     targets.set(catalog, groups);
   }
   return groups.get(`${setCode}|${tier}`) ?? [];
+}
+
+/**
+ * Picks the reward. With probability {@link RECYCLE_NEW_CARD_CHANCE} the draw is restricted to printings the player owns no copy
+ * of (when any are left); otherwise it comes from the whole pool. Deterministic for a given save seed and recycle counter.
+ */
+function drawReward(save: CampaignSave, candidates: readonly CatalogCard[]): CatalogCard {
+  const rng = createRng(hashSeed(`${save.seed}:recycle:${save.counters.recycles}`));
+  const roll = nextFloat(rng);
+  const missing = candidates.filter((card) => ownedCopies(save.inventory, card.key) === 0);
+  const pool = roll.value < RECYCLE_NEW_CARD_CHANCE && missing.length > 0 ? missing : candidates;
+  return pickOne(roll.state, pool).value;
 }
 
 /** Copies of each printing the decks use (main + sideboard); those are locked. */
@@ -82,7 +94,7 @@ export function recycle(
 
   const candidates = rewardPool(catalog, first.setCode, target);
   if (candidates.length === 0) return { ok: false, reason: "no-target" };
-  const pick = pickOne(createRng(hashSeed(`${save.seed}:recycle:${save.counters.recycles}`)), candidates).value;
+  const pick = drawReward(save, candidates);
 
   const inventory: Record<string, number> = { ...save.inventory };
   for (const c of chosen) {
