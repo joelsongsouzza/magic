@@ -6,7 +6,7 @@ import { buildCatalog } from "../core/collection";
 import { dailyOffers, buyDailyOffer } from "../core/dailyShop";
 import { claimEditionBonuses } from "../core/editionBonus";
 import { createRng, hashSeed, nextFloat } from "../core/rng";
-import { duplicateSelections, recycle } from "../core/recycle";
+import { duplicateSelections, editionsWithDuplicates, recycle } from "../core/recycle";
 import { createCampaignSave } from "../core/save";
 import { boosterPrice, buyBoosters } from "../core/shop";
 import { spendWildcard } from "../core/wildcards";
@@ -301,6 +301,36 @@ describe("recycling", () => {
     expect(Object.values(picks[0]).reduce((a, b) => a + b, 0)).toBe(10);
     expect(recycle(stocked(inv), picks[0], catalog, NOW).ok).toBe(true);
     expect(duplicateSelections(stocked({ "TST:1": 4 }), catalog)).toEqual([]);
+  });
+});
+
+describe("recycling duplicates by edition and rarity", () => {
+  // Two editions, each with commons and an uncommon reward; the rare in OTH has no mythic above it.
+  const other = (key: string, rarity: "common" | "uncommon" | "rare") => ({ ...catalog["TST:1"], key, setCode: "OTH", rarity });
+  const two = {
+    "TST:1": catalog["TST:1"], "TST:10": catalog["TST:10"],
+    "OTH:1": other("OTH:1", "common"), "OTH:10": other("OTH:10", "uncommon"), "OTH:20": other("OTH:20", "rare"),
+  };
+  const save = withInventory(newSave(), { "TST:1": 14, "OTH:1": 14, "OTH:10": 14 });
+
+  it("keeps only the chosen edition", () => {
+    expect(duplicateSelections(save, two, { setCode: "TST" })).toEqual([{ "TST:1": 10 }]);
+    expect(duplicateSelections(save, two, { setCode: "OTH", tier: "common" })).toEqual([{ "OTH:1": 10 }]);
+  });
+
+  it("keeps only the chosen rarity", () => {
+    expect(duplicateSelections(save, two, { setCode: "OTH", tier: "uncommon" })).toEqual([{ "OTH:10": 10 }]);
+    expect(duplicateSelections(save, two, { setCode: "OTH", tier: "rare" })).toEqual([]);
+  });
+
+  it("matches the old behaviour with no scope", () => {
+    expect(duplicateSelections(save, two)).toHaveLength(3);
+  });
+
+  it("lists the editions with a ready batch for a rarity", () => {
+    expect([...editionsWithDuplicates(save, two, "common")].sort()).toEqual(["OTH", "TST"]);
+    expect([...editionsWithDuplicates(save, two, "uncommon")]).toEqual(["OTH"]);
+    expect(editionsWithDuplicates(save, two, "rare").size).toBe(0);
   });
 });
 

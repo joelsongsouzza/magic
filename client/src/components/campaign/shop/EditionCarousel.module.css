@@ -86,6 +86,36 @@
   transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
 }
 
+/* Flagged editions (e.g. automatic recycle ready): a dashed green border and a corner badge.
+   Declared before the hover and selected rules so those keep their gold border. */
+.tile {
+  position: relative;
+}
+
+.tile[data-flagged] {
+  border-color: rgba(127, 209, 155, 0.75);
+  border-style: dashed;
+}
+
+.tile[data-flagged][data-selected] {
+  border-style: solid;
+}
+
+.flag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #1d3a2a;
+  color: #7fd19b;
+  font-size: 16px;
+  line-height: 1;
+}
+
 .tile:hover,
 .tile:focus-visible {
   transform: translateY(-4px);

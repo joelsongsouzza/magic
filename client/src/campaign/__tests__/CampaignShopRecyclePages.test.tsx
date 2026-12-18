@@ -75,6 +75,7 @@ describe("CampaignRecyclePage", () => {
     // Both rare groups yield the set's only mythic.
     const id = await setup({ inventory: { "TST:20": 25 } });
     at(`/campaign/${id}/recycle`, <CampaignRecyclePage />, "/campaign/:id/recycle");
+    fireEvent.change(await screen.findByRole("combobox", { name: "Rarity" }), { target: { value: "rare" } });
     fireEvent.click(await screen.findByRole("button", { name: "Recycle duplicates (2 available)" }));
     const results = within(await screen.findByRole("dialog", { name: "Cards received (2)" }));
     expect(results.getAllByRole("list")).toHaveLength(1);
@@ -89,9 +90,29 @@ describe("CampaignRecyclePage", () => {
     expect(saved.counters.recycles).toBe(2);
   });
 
+  it("counts and recycles only the chosen rarity, and flags the edition that can run automatically", async () => {
+    // One batch of commons and two of rares in the same edition.
+    const id = await setup({ inventory: { "TST:1": 14, "TST:20": 25 } });
+    at(`/campaign/${id}/recycle`, <CampaignRecyclePage />, "/campaign/:id/recycle");
+    expect(await screen.findByRole("button", { name: "Recycle duplicates (1 available)" })).toBeEnabled();
+    expect(screen.getByRole("button", { pressed: true, name: /Automatic recycling available/ })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox", { name: "Rarity" }), { target: { value: "rare" } });
+    expect(await screen.findByRole("button", { name: "Recycle duplicates (2 available)" })).toBeEnabled();
+    fireEvent.change(screen.getByRole("combobox", { name: "Rarity" }), { target: { value: "uncommon" } });
+    expect(await screen.findByRole("button", { name: "Recycle duplicates (0 available)" })).toBeDisabled();
+    expect(screen.queryByRole("button", { pressed: true, name: /Automatic recycling available/ })).toBeNull();
+    fireEvent.change(screen.getByRole("combobox", { name: "Rarity" }), { target: { value: "common" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Recycle duplicates (1 available)" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Cards received (1)" })).getByRole("button", { name: "Close" }));
+    const [saved] = await listCampaignSaves();
+    expect(saved.inventory["TST:20"]).toBe(25); // rares untouched
+    expect(saved.counters.recycles).toBe(1);
+  });
+
   it("recognizes an existing foil when recycling one group", async () => {
     const id = await setup({ inventory: { "TST:20": 14, "TST:22:foil": 1 } });
     at(`/campaign/${id}/recycle`, <CampaignRecyclePage />, "/campaign/:id/recycle");
+    fireEvent.change(await screen.findByRole("combobox", { name: "Rarity" }), { target: { value: "rare" } });
     fireEvent.click(await screen.findByRole("button", { name: "Recycle duplicates (1 available)" }));
     const results = within(await screen.findByRole("dialog", { name: "Cards received (1)" }));
     expect(results.getByText("No new cards")).toBeInTheDocument();

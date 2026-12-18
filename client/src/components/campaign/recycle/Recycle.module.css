@@ -122,6 +122,16 @@
   border-color: var(--gold);
 }
 
+.legend {
+  margin: -8px 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.legendMark {
+  color: #7fd19b;
+}
+
 .yields {
   margin: 0 0 8px auto;
   color: var(--gold-light);

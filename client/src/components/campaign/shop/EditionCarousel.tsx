@@ -4,25 +4,35 @@ import { useTranslation } from "react-i18next";
 import { useSetSymbol } from "../../../hooks/useSetSymbols";
 import "../home/campaignFonts";
 import type { EditionSummary } from "../../../campaign/persistence/limitedPools";
+import { filterEditions } from "./filterEditions";
 import styles from "./EditionCarousel.module.css";
-
-/** Editions whose name or code contains what was typed (case and accents ignored); an empty search keeps them all. */
-export function filterEditions(editions: readonly EditionSummary[], query: string): EditionSummary[] {
-  const fold = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-  const needle = fold(query.trim());
-  if (!needle) return [...editions];
-  return editions.filter((e) => fold(e.name).includes(needle) || fold(e.code).includes(needle));
-}
 
 function SetSymbol({ code }: { code: string }) {
   const { src } = useSetSymbol(code);
   return src ? <img className={styles.symbolImage} src={src} alt="" aria-hidden="true" draggable={false} /> : <span className={styles.symbolFallback}>{code}</span>;
 }
 
-function EditionTile({ edition, selected, onPick }: { edition: EditionSummary; selected: boolean; onPick: () => void }) {
+function EditionTile({
+  edition, selected, flag, onPick,
+}: {
+  edition: EditionSummary;
+  selected: boolean;
+  flag: string | null;
+  onPick: () => void;
+}) {
   return (
     <li className={styles.slide}>
-      <button type="button" className={styles.tile} data-selected={selected || undefined} aria-pressed={selected} aria-label={`${edition.name} (${edition.code})`} onClick={onPick}>
+      <button
+        type="button"
+        className={styles.tile}
+        data-selected={selected || undefined}
+        data-flagged={flag !== null || undefined}
+        aria-pressed={selected}
+        aria-label={flag ? `${edition.name} (${edition.code}), ${flag}` : `${edition.name} (${edition.code})`}
+        title={flag ?? undefined}
+        onClick={onPick}
+      >
+        {flag !== null && <span className={styles.flag} aria-hidden="true">♻</span>}
         <span className={styles.logo}><SetSymbol code={edition.code} /></span>
         <span className={styles.name}>{edition.name}</span>
       </button>
@@ -30,13 +40,17 @@ function EditionTile({ edition, selected, onPick }: { edition: EditionSummary; s
   );
 }
 
-/** A strip of cards, one per edition with its logo and name, that scrolls sideways; a search box narrows it by name or code. */
+/**
+ * A strip of cards, one per edition with its logo and name, that scrolls sideways; a search box narrows it by name or code.
+ * `flagged` optionally marks editions with a ♻ badge and a distinct border; its `label` says what the mark means.
+ */
 export function EditionCarousel({
-  editions, selected, onSelect,
+  editions, selected, onSelect, flagged,
 }: {
   editions: readonly EditionSummary[];
   selected: string;
   onSelect: (code: string) => void;
+  flagged?: { codes: ReadonlySet<string>; label: string };
 }) {
   const { t } = useTranslation("campaign");
   const [query, setQuery] = useState("");
@@ -69,6 +83,7 @@ export function EditionCarousel({
                 key={edition.code}
                 edition={edition}
                 selected={edition.code === selected}
+                flag={flagged?.codes.has(edition.code) ? flagged.label : null}
                 onPick={() => onSelect(edition.code)}
               />
             ))}

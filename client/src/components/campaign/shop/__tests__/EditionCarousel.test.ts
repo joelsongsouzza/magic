@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { filterEditions } from "../EditionCarousel";
+import { filterEditions } from "../filterEditions";
 
 const editions = [
   { code: "TRK", name: "Star Trek", releaseDate: null },
