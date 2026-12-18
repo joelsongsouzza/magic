@@ -61,7 +61,7 @@ export function RecycleScreen({ save }: { save: CampaignSave }) {
   const [tier, setTier] = useState<Tier>("common");
   const [picked, setPicked] = useState<Record<string, number>>({});
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-  const [fusion, setFusion] = useState<{ name: string; rarity: Rarity | null } | null>(null);
+  const [fusion, setFusion] = useState<{ name: string; rarity: Rarity | null; fresh: boolean } | null>(null);
   const [rewards, setRewards] = useState<RecycledCard[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -111,9 +111,9 @@ export function RecycleScreen({ save }: { save: CampaignSave }) {
         if (selection === "duplicates") {
           setRewards(result.received);
         } else {
-          const { name, rarity } = result.received[0];
+          const { name, rarity, fresh } = result.received[0];
           setMessage({ tone: "ok", text: t("recycle.received", { name }) });
-          setFusion({ name, rarity });
+          setFusion({ name, rarity, fresh });
         }
         setPicked({});
       } else {
@@ -217,7 +217,7 @@ export function RecycleScreen({ save }: { save: CampaignSave }) {
           </ul>
         </OpenedResults>
       )}
-      {fusion && <RecycleFusion name={fusion.name} rarity={fusion.rarity} onClose={() => setFusion(null)} />}
+      {fusion && <RecycleFusion name={fusion.name} rarity={fusion.rarity} fresh={fusion.fresh} onClose={() => setFusion(null)} />}
     </div>
   );
 }

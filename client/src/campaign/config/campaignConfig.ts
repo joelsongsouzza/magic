@@ -137,6 +137,8 @@ export const GOD_PACK = { size: 15, foilCount: 3, mythicChance: 0.135 } as const
 export const RECYCLE_INPUT_COUNT = 10;
 /** "Recycle duplicates" only takes copies above this many of a card. */
 export const RECYCLE_KEEP_COPIES = 4;
+/** Chance that a recycled card is one the player does not own yet (when any such card is left in the pool). */
+export const RECYCLE_NEW_CARD_CHANCE = 0.5;
 
 /** Reward for owning every eligible card of an edition (once per edition). */
 export const EDITION_COMPLETE_REWARD = { gold: 600, boosters: 3 } as const;

@@ -133,7 +133,7 @@ describe("CampaignRecyclePage", () => {
     // The fusion plays over the screen; skipping it shows the card that was made.
     const dialog = await screen.findByRole("dialog", { name: "Recycling" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Skip" }));
-    expect(within(dialog).getByText("New card")).toBeInTheDocument();
+    expect(within(dialog).getByText("New to your collection!")).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Continue" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     const save = useCampaignStore.getState().saves[0];

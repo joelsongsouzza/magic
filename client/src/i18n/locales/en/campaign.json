@@ -449,6 +449,8 @@
       "skip": "Skip",
       "working": "Recycling…",
       "result": "New card",
+      "newCard": "New to your collection!",
+      "badgeNew": "New",
       "continue": "Continue"
     }
   },
