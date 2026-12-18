@@ -81,17 +81,14 @@ export function RecycleScreen({ save }: { save: CampaignSave }) {
 
   const total = Object.values(picked).reduce((sum, n) => sum + n, 0);
   // The automatic mode follows the chosen edition and rarity, exactly like the card list below.
-  const duplicates = useMemo(
-    () => (catalog ? duplicateSelections(save, catalog, { setCode: selected, tier }) : []),
-    [save, catalog, selected, tier],
-  );
-  // Editions where the automatic mode has a full batch for the chosen rarity (marked on the carousel).
-  const autoEditions = useMemo(() => (catalog ? editionsWithDuplicates(save, catalog, tier) : new Set<string>()), [save, catalog, tier]);
-  // Rarities that can run automatically in the chosen edition (marked in the rarity list).
-  const autoTiers = useMemo(
-    () => new Set(catalog ? TIERS.filter((r) => duplicateSelections(save, catalog, { setCode: selected, tier: r }).length > 0) : []),
+  // One pass per rarity of the chosen edition: the button reads its own rarity, the select marks the rest.
+  const batches = useMemo(
+    () => Object.fromEntries(TIERS.map((r) => [r, catalog ? duplicateSelections(save, catalog, { setCode: selected, tier: r }) : []])) as Record<Tier, Record<string, number>[]>,
     [save, catalog, selected],
   );
+  const duplicates = batches[tier];
+  // Editions where the automatic mode has a full batch for the chosen rarity (marked on the carousel).
+  const autoEditions = useMemo(() => (catalog ? editionsWithDuplicates(save, catalog, tier) : new Set<string>()), [save, catalog, tier]);
 
   /** Selection by printing → inventory keys: non-foil copies go first, foil copies after. */
   const toSelection = (counts: Record<string, number>) => {
@@ -165,8 +162,7 @@ export function RecycleScreen({ save }: { save: CampaignSave }) {
               editions={editions}
               selected={selected}
               onSelect={(code) => { setEdition(code); setPicked({}); }}
-              flagged={autoEditions}
-              flagLabel={t("recycle.autoReady")}
+              flagged={{ codes: autoEditions, label: t("recycle.autoReady") }}
             />
             <p className={styles.legend}><span className={styles.legendMark} aria-hidden="true">♻</span> {t("recycle.autoLegend")}</p>
             <div className={styles.toolbar}>
@@ -174,7 +170,7 @@ export function RecycleScreen({ save }: { save: CampaignSave }) {
                 <span className={styles.label}>{t("collection.rarity")}</span>
                 <select className={styles.field} value={tier} onChange={(e) => { setTier(e.target.value as Tier); setPicked({}); }}>
                   {TIERS.map((r) => (
-                    <option key={r} value={r}>{autoTiers.has(r) ? `♻ ${t(`rarity.${r}`)}` : t(`rarity.${r}`)}</option>
+                    <option key={r} value={r}>{batches[r].length > 0 ? t("recycle.rarityAuto", { rarity: t(`rarity.${r}`) }) : t(`rarity.${r}`)}</option>
                   ))}
                 </select>
               </label>

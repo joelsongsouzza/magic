@@ -86,20 +86,8 @@
   transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
 }
 
-.tile:hover,
-.tile:focus-visible {
-  transform: translateY(-4px);
-  border-color: rgba(242, 219, 160, 0.6);
-  outline: none;
-}
-
-.tile[data-selected] {
-  border-color: #f2dba0;
-  color: #f2dba0;
-  box-shadow: 0 0 18px rgba(216, 185, 120, 0.5);
-}
-
-/* Flagged editions (e.g. automatic recycle ready): a green border and a corner badge, distinct from the gold selection. */
+/* Flagged editions (e.g. automatic recycle ready): a dashed green border and a corner badge.
+   Declared before the hover and selected rules so those keep their gold border. */
 .tile {
   position: relative;
 }
@@ -111,7 +99,6 @@
 
 .tile[data-flagged][data-selected] {
   border-style: solid;
-  box-shadow: 0 0 18px rgba(127, 209, 155, 0.5);
 }
 
 .flag {
@@ -127,6 +114,19 @@
   color: #7fd19b;
   font-size: 16px;
   line-height: 1;
+}
+
+.tile:hover,
+.tile:focus-visible {
+  transform: translateY(-4px);
+  border-color: rgba(242, 219, 160, 0.6);
+  outline: none;
+}
+
+.tile[data-selected] {
+  border-color: #f2dba0;
+  color: #f2dba0;
+  box-shadow: 0 0 18px rgba(216, 185, 120, 0.5);
 }
 
 .logo {

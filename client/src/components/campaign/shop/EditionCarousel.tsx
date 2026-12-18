@@ -42,16 +42,15 @@ function EditionTile({
 
 /**
  * A strip of cards, one per edition with its logo and name, that scrolls sideways; a search box narrows it by name or code.
- * `flagged` optionally marks editions with a ♻ badge and a distinct border; `flagLabel` says what the mark means.
+ * `flagged` optionally marks editions with a ♻ badge and a distinct border; its `label` says what the mark means.
  */
 export function EditionCarousel({
-  editions, selected, onSelect, flagged, flagLabel,
+  editions, selected, onSelect, flagged,
 }: {
   editions: readonly EditionSummary[];
   selected: string;
   onSelect: (code: string) => void;
-  flagged?: ReadonlySet<string>;
-  flagLabel?: string;
+  flagged?: { codes: ReadonlySet<string>; label: string };
 }) {
   const { t } = useTranslation("campaign");
   const [query, setQuery] = useState("");
@@ -84,7 +83,7 @@ export function EditionCarousel({
                 key={edition.code}
                 edition={edition}
                 selected={edition.code === selected}
-                flag={flagged?.has(edition.code) ? (flagLabel ?? "") : null}
+                flag={flagged?.codes.has(edition.code) ? flagged.label : null}
                 onPick={() => onSelect(edition.code)}
               />
             ))}

@@ -425,6 +425,7 @@
     "autoReady": "Automatic recycling available",
     "autoLegend": "Edition with automatic recycling ready for this rarity",
     "autoNone": "No duplicates of this edition and rarity for the automatic mode.",
+    "rarityAuto": "{{rarity}} (automatic)",
     "none": "No cards of this rarity in this edition outside your decks.",
     "received": "You received {{name}}.",
     "more": "One more {{name}}",
