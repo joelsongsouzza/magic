@@ -35,7 +35,7 @@ import { DeckCardFilters } from "./DeckCardFilters";
 import { DeckCover } from "./DeckCover";
 import { DeckOrganizer } from "./DeckOrganizer";
 import { printingOfKey } from "./coverName";
-import { placeCards, organizationOf, pruneOrganization } from "../../../campaign/core/deckOrganization";
+import { deckColumns, placeCards, organizationOf, pruneOrganization } from "../../../campaign/core/deckOrganization";
 import organizerStyles from "./Organizer.module.css";
 import { useCardPicture } from "../collection/useCardPicture";
 import styles from "./Decks.module.css";
@@ -95,7 +95,10 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
   const dirty = JSON.stringify(deck) !== JSON.stringify(stored);
   const catalog: CardCatalog = useMemo(() => buildCatalog(pools), [pools]);
   const owned = useMemo(() => ownedCards(save.inventory, catalog), [save.inventory, catalog]);
-  const ownedEditions = useMemo(() => [...new Set(owned.map((c) => c.setCode))].sort(), [owned]);
+  const ownedEditions = useMemo(
+    () => [...new Set(owned.map((c) => c.setCode))].sort().map((code) => ({ code, name: pools[code]?.name ?? code })),
+    [owned, pools],
+  );
   const issues = useMemo(() => deckIssues(deck, save.inventory, catalog), [save.inventory, deck, catalog]);
 
   const edit = (next: CampaignDeck) => {
@@ -154,8 +157,7 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
   const nameOf = (key: string) => catalog[key]?.name ?? key;
   // The deck lists go by mana value (cheapest first), then by name; a card with no card data yet goes last.
   const manaValueOf = (key: string) => filterFacts?.(nameOf(key))?.manaValue ?? Number.POSITIVE_INFINITY;
-  const sortedKeys = (zone: Readonly<Record<string, number>>) =>
-    Object.keys(zone).sort((a, b) => manaValueOf(a) - manaValueOf(b) || nameOf(a).localeCompare(nameOf(b)));
+  const compareCards = (a: string, b: string) => manaValueOf(a) - manaValueOf(b) || nameOf(a).localeCompare(nameOf(b));
   const manaCostOf = (key: string) => filterFacts?.(nameOf(key))?.manaCost ?? "";
   const previewKey = (key: string | null) => {
     const card = key ? catalog[key] : undefined;
@@ -267,7 +269,7 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
               title={t("deck.main")}
               zone="main"
               deck={deck}
-              keys={sortedKeys(deck.main)}
+              compareCards={compareCards}
               nameOf={nameOf}
               manaCostOf={manaCostOf}
               onPreview={previewKey}
@@ -314,7 +316,7 @@ export function DeckEditorScreen({ save, stored, pools }: { save: CampaignSave; 
               title={t("deck.side")}
               zone="side"
               deck={deck}
-              keys={sortedKeys(deck.side)}
+              compareCards={compareCards}
               nameOf={nameOf}
               manaCostOf={manaCostOf}
               onPreview={previewKey}
@@ -377,12 +379,12 @@ function CardZoom({ name, printing, onClose }: { name: string; printing: SourceP
 }
 
 function ZoneList({
-  title, zone, deck, keys, nameOf, manaCostOf, onPreview, onRemove, onMove,
+  title, zone, deck, compareCards, nameOf, manaCostOf, onPreview, onRemove, onMove,
 }: {
   title: string;
   zone: DeckZone;
   deck: CampaignDeck;
-  keys: string[];
+  compareCards: (a: string, b: string) => number;
   nameOf: (key: string) => string;
   /** The card's mana cost in brace notation (`{1}{G}`), or an empty string when unknown or free. */
   manaCostOf: (key: string) => string;
@@ -391,35 +393,41 @@ function ZoneList({
   onMove: (key: string) => void;
 }) {
   const { t } = useTranslation("campaign");
+  const grouped = zone === "main" && organizationOf(deck).categories.length > 0;
+  const groups = grouped
+    ? deckColumns(deck, compareCards)
+    : [{ id: zone, name: null, keys: Object.keys(deck[zone]).sort(compareCards), copies: 0 }];
   return (
     <section className={styles.panel}>
       <h2 className={styles.panelTitle}>{title}</h2>
-      {keys.length === 0 ? (
-        <p className={styles.note}>{t("deck.zoneEmpty")}</p>
-      ) : (
-        <ul className={styles.zoneList}>
-          {keys.map((key) => (
-            <li key={key} onMouseEnter={() => onPreview(key)} onMouseLeave={() => onPreview(null)}>
-              <DeckCover name={nameOf(key)} className={styles.rowArt} />
-              <span className={styles.rowCount}>{deck[zone][key]}×</span>
-              <span className={styles.rowName}>{nameOf(key)}</span>
-              <RichLabel text={manaCostOf(key)} size="xs" className={styles.rowCost} />
-              <button
-                type="button"
-                onClick={() => { onPreview(null); onMove(key); }}
-                className={`${styles.secondary} ${styles.iconButton}`}
-                aria-label={`${zone === "main" ? t("deck.toSide") : t("deck.toMain")}: ${nameOf(key)}`}
-                title={zone === "main" ? t("deck.toSide") : t("deck.toMain")}
-              >
-                <MoveIcon up={zone === "side"} />
-              </button>
-              <button type="button" aria-label={t("deck.removeOne", { name: nameOf(key) })} onClick={() => { onPreview(null); onRemove(key); }} className={styles.danger}>
-                −
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {Object.keys(deck[zone]).length === 0 && <p className={styles.note}>{t("deck.zoneEmpty")}</p>}
+      {groups.map((group) => (
+        <div key={group.id}>
+          {grouped && <h3 className={styles.zoneHeading}>{group.name ?? t("deck.organize.unsorted")} ({group.copies})</h3>}
+          <ul className={styles.zoneList}>
+            {group.keys.map((key) => (
+              <li key={key} onMouseEnter={() => onPreview(key)} onMouseLeave={() => onPreview(null)}>
+                <DeckCover name={nameOf(key)} className={styles.rowArt} />
+                <span className={styles.rowCount}>{deck[zone][key]}×</span>
+                <span className={styles.rowName}>{nameOf(key)}</span>
+                <RichLabel text={manaCostOf(key)} size="xs" className={styles.rowCost} />
+                <button
+                  type="button"
+                  onClick={() => { onPreview(null); onMove(key); }}
+                  className={`${styles.secondary} ${styles.iconButton}`}
+                  aria-label={`${zone === "main" ? t("deck.toSide") : t("deck.toMain")}: ${nameOf(key)}`}
+                  title={zone === "main" ? t("deck.toSide") : t("deck.toMain")}
+                >
+                  <MoveIcon up={zone === "side"} />
+                </button>
+                <button type="button" aria-label={t("deck.removeOne", { name: nameOf(key) })} onClick={() => { onPreview(null); onRemove(key); }} className={styles.danger}>
+                  −
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </section>
   );
 }

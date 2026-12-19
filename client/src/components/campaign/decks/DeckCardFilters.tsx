@@ -1,3 +1,4 @@
+import { EditionPicker, type EditionOption } from "./EditionPicker";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -52,8 +53,8 @@ export function DeckCardFilters({
   hasCardData: boolean;
   shown: number;
   total: number;
-  /** Codes of the editions the player owns cards of; the edition filter offers exactly these. */
-  editions: readonly string[];
+  /** The editions the player owns cards of; the edition filter offers exactly these. */
+  editions: readonly EditionOption[];
 }) {
   const { t } = useTranslation("campaign");
   const [open, setOpen] = useState(true);
@@ -154,13 +155,8 @@ export function DeckCardFilters({
             </span>
           </div>
 
-          {editions.length > 1 && (
-            <div className={styles.filterGroup}>
-              <span className={styles.filterLabel}>{t("deck.filter.editions")}</span>
-              <span className={styles.chipRow}>
-                {editions.map((code) => chip(code, filter.editions.includes(code), () => set({ editions: toggle(filter.editions, code) }), code))}
-              </span>
-            </div>
+          {editions.length > 0 && (
+            <EditionPicker editions={editions} value={filter.editions[0] ?? ""} onChange={(code) => set({ editions: code ? [code] : [] })} />
           )}
 
           <div className={styles.filterGroup}>

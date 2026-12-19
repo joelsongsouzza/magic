@@ -121,6 +121,21 @@ describe("Organization tab", () => {
     expect(screen.getByText(/Main deck: 3 of 40 cards/)).toBeTruthy(); // the deck itself did not change
   });
 
+  it("shows draft categories and loose cards in the build tab, with copy counts", async () => {
+    await openOrganization();
+    const burn = await addCategoryNamed("Burn");
+    await addCategoryNamed("Other");
+    fireEvent.change(screen.getByLabelText("Move C1 to a category"), { target: { value: burn.dataset.dropCategory } });
+    fireEvent.click(screen.getByRole("tab", { name: "Build" }));
+    const group = screen.getByRole("heading", { name: "Burn (2)" }).parentElement!;
+    expect(within(group).getByText("C1")).toBeTruthy();
+    expect(within(group).queryByText("C2")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Other (0)" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Uncategorized (1)" }).parentElement).toHaveTextContent("C2");
+    fireEvent.click(within(group).getByRole("button", { name: "Remove one C1" }));
+    expect(screen.getByRole("heading", { name: "Burn (1)" })).toBeTruthy();
+  });
+
   it("reorders cards inside a category with the arrows", async () => {
     await openOrganization();
     const burn = await addCategoryNamed("Burn");

@@ -75,11 +75,12 @@
 .menuLabel { display: flex; flex-direction: column; gap: 4px; }
 .menuError { color: #ff9a9a; font-size: 12px; }
 
-.tiles { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 8px; list-style: none; min-height: 56px; }
+/* Scroll only the cards, keeping the header and short drop targets in view. */
+.tiles { max-height: max(140px, calc(100dvh - 280px)); overflow-y: auto; display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 8px; list-style: none; min-height: 56px; }
 .empty { padding: 14px 8px; text-align: center; color: var(--muted); font-size: 12px; border: 1px dashed rgba(255, 255, 255, 0.12); border-radius: 8px; }
 .dropLine { height: 3px; border-radius: 2px; background: var(--gold-light); box-shadow: 0 0 8px rgba(242, 219, 160, 0.7); }
 
-.tile { position: relative; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(10, 8, 16, 0.8); transition: transform 0.12s, opacity 0.12s, border-color 0.12s; }
+.tile { flex: none; position: relative; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(10, 8, 16, 0.8); transition: transform 0.12s, opacity 0.12s, border-color 0.12s; }
 .tile[data-selected='true'] { border-color: var(--gold-light); box-shadow: 0 0 0 1px var(--gold-light); }
 .tile[data-dragging='true'] { opacity: 0.35; }
 .tile:hover { transform: translateY(-1px); border-color: rgba(216, 185, 120, 0.5); }
@@ -148,9 +149,14 @@
 
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+@media (min-width: 1101px) {
+  .main:has(> .board) { position: sticky; top: 160px; }
+}
+
 /* ---- tablet and below: panels stack under the board ---- */
 @media (max-width: 1100px) {
   .layout { flex-direction: column; }
+  .main { width: 100%; }
   .searchPanel, .stats { flex: none; width: 100%; max-height: none; }
   .column { flex-basis: 232px; }
 }
