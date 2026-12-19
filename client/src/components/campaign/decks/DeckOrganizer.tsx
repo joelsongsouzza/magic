@@ -1,3 +1,4 @@
+import type { EditionOption } from "./EditionPicker";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -44,7 +45,7 @@ interface Props {
   factsOf: CardFactsOf | null | undefined;
   filter: DeckCardFilter;
   onFilterChange: (filter: DeckCardFilter) => void;
-  ownedEditions: readonly string[];
+  ownedEditions: readonly EditionOption[];
   /** Applies a change to the deck draft (organization edits and copy changes alike). */
   onEdit: (change: (deck: CampaignDeck) => CampaignDeck) => void;
   /** Adds copies of owned cards to the main deck through the deck rules, and places the ones added in a column (`null` leaves each card where it is). */
@@ -250,7 +251,7 @@ export function DeckOrganizer(props: Props) {
       <div className={styles.layout}>
         {searchOpen && (
           <aside className={styles.searchPanel} aria-label={t("deck.organize.searchToggle")}>
-            <DeckCardFilters filter={props.filter} onChange={props.onFilterChange} hasCardData={!!factsOf} shown={results.length} total={owned.length} editions={[...props.ownedEditions]} />
+            <DeckCardFilters filter={props.filter} onChange={props.onFilterChange} hasCardData={!!factsOf} shown={results.length} total={owned.length} editions={props.ownedEditions} />
             <div className={styles.addBar}>
               <label>
                 {t("deck.organize.addTo")}
